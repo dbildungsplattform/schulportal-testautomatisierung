@@ -8,7 +8,7 @@ import {
   createUserWithLernRollenInDifferentKlassen,
   UserInfo,
 } from '../../base/api/personApi';
-import { createRolle, getRolleId } from '../../base/api/rolleApi';
+import { createRolle } from '../../base/api/rolleApi';
 import { getServiceProviderId } from '../../base/api/serviceProviderApi';
 import { test } from '../../base/fixtures';
 import { landSH } from '../../base/organisation';
@@ -114,12 +114,14 @@ async function logoutAndFirstLoginWithAnotherUser(
 ].forEach(({ organisationsName, rolleName, bezeichnung }: AdminFixture) => {
   test.describe(`Testfälle für die Mehrfachbearbeitung von Benutzern als ${bezeichnung}: Umgebung: ${process.env.ENV}: URL: ${process.env.FRONTEND_URL}:`, () => {
     const hasMultipleSchulen: boolean = bezeichnung !== 'Schuladmin (1 Schule)';
+    const isLandesadmin: boolean = rolleName === landesadminRolle;
     let personManagementViewPage: PersonManagementViewPage;
     let schule1Params: SchuleCreationParams;
     let schule2Params: SchuleCreationParams;
     let schuleId: string;
     let schuleId2: string;
     let admin: UserInfo;
+    let schulnutzer: UserInfo;
 
     test.beforeEach(async ({ page }: PlaywrightTestArgs) => {
       personManagementViewPage = await loginAndNavigateToAdministration(page);
@@ -136,6 +138,9 @@ async function logoutAndFirstLoginWithAnotherUser(
 
       const adminOrganisation: string = organisationsName || schule1Name;
       admin = await createPersonWithPersonenkontext(page, adminOrganisation, rolleName);
+      schulnutzer = isLandesadmin
+        ? await createPersonWithPersonenkontext(page, schule1Name, schuladminOeffentlichRolle)
+        : admin;
 
       // für Admins mit mehreren Schulen: zweite Schule anlegen
       if (hasMultipleSchulen) {
@@ -149,8 +154,9 @@ async function logoutAndFirstLoginWithAnotherUser(
         };
         schuleId2 = await createSchule(page, schule2Name, schule2Kennung);
 
-        const rolleId: string = await getRolleId(page, rolleName);
-        await addOrganisationenToPerson(page, admin.personId, [schuleId, schuleId2], rolleId);
+        if (!isLandesadmin) {
+          await addOrganisationenToPerson(page, admin.personId, [schuleId, schuleId2], admin.rolleId);
+        }
       }
     });
 
@@ -270,7 +276,7 @@ async function logoutAndFirstLoginWithAnotherUser(
             await personManagementViewPage.checkPasswortdateiHinweis();
             await personManagementViewPage.closeDialog('password-reset-download-confirmation-button');
             const download: Download = await personManagementViewPage.downloadPasswordFile();
-            const users: UserInfo[] = [...testData[0].schuelerSchule, admin];
+            const users: UserInfo[] = [...testData[0].schuelerSchule, schulnutzer];
             await personManagementViewPage.checkPasswortdatei(
               download,
               schule1Params.dienststellenNr,
