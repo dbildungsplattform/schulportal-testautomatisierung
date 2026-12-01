@@ -27,19 +27,19 @@ import {
  */
 export interface LandesbedienstetenzuordnungHinzufuegenBodyParams {
     /**
-     * Date of the most recently changed assignment.
+     * Date of the most recently changed Zuordnung.
      * @type {Date}
      * @memberof LandesbedienstetenzuordnungHinzufuegenBodyParams
      */
     lastModified?: Date | null;
     /**
-     * Number of assignments in the current snapshot.
+     * Number of Zuordnungen in the current snapshot.
      * @type {number}
      * @memberof LandesbedienstetenzuordnungHinzufuegenBodyParams
      */
     count: number;
     /**
-     * New assignments only.
+     * New Zuordnungen only.
      * @type {Array<PersonenzuordnungBodyParams>}
      * @memberof LandesbedienstetenzuordnungHinzufuegenBodyParams
      */

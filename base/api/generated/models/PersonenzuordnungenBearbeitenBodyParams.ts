@@ -27,19 +27,19 @@ import {
  */
 export interface PersonenzuordnungenBearbeitenBodyParams {
     /**
-     * Date of the most recently changed assignment.
+     * Date of the most recently changed Zuordnung.
      * @type {Date}
      * @memberof PersonenzuordnungenBearbeitenBodyParams
      */
     lastModified?: Date | null;
     /**
-     * Number of assignments in the current snapshot.
+     * Number of Zuordnungen in the current snapshot.
      * @type {number}
      * @memberof PersonenzuordnungenBearbeitenBodyParams
      */
     count: number;
     /**
-     * Complete desired assignment set.
+     * Complete desired Zuordnungen set.
      * @type {Array<PersonenzuordnungBodyParams>}
      * @memberof PersonenzuordnungenBearbeitenBodyParams
      */

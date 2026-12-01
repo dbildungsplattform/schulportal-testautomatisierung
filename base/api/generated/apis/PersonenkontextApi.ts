@@ -18,10 +18,6 @@ import type {
   DBiamPersonResponse,
   DbiamCreatePersonWithPersonenkontexteBodyParams,
   DbiamPersonenkontextError,
-  DbiamPersonenkontexteUpdateError,
-  LandesbedienstetenzuordnungHinzufuegenBodyParams,
-  PersonenkontexteUpdateResponse,
-  PersonenzuordnungenBearbeitenBodyParams,
 } from '../models';
 import {
     DBiamPersonResponseFromJSON,
@@ -30,30 +26,10 @@ import {
     DbiamCreatePersonWithPersonenkontexteBodyParamsToJSON,
     DbiamPersonenkontextErrorFromJSON,
     DbiamPersonenkontextErrorToJSON,
-    DbiamPersonenkontexteUpdateErrorFromJSON,
-    DbiamPersonenkontexteUpdateErrorToJSON,
-    LandesbedienstetenzuordnungHinzufuegenBodyParamsFromJSON,
-    LandesbedienstetenzuordnungHinzufuegenBodyParamsToJSON,
-    PersonenkontexteUpdateResponseFromJSON,
-    PersonenkontexteUpdateResponseToJSON,
-    PersonenzuordnungenBearbeitenBodyParamsFromJSON,
-    PersonenzuordnungenBearbeitenBodyParamsToJSON,
 } from '../models';
 
 export interface DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest {
     dbiamCreatePersonWithPersonenkontexteBodyParams: DbiamCreatePersonWithPersonenkontexteBodyParams;
-}
-
-export interface PersonenkontextControllerBearbeitePersonenzuordnungenRequest {
-    personId: string;
-    personenzuordnungenBearbeitenBodyParams: PersonenzuordnungenBearbeitenBodyParams;
-    personalnummer?: string;
-}
-
-export interface PersonenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRequest {
-    personId: string;
-    landesbedienstetenzuordnungHinzufuegenBodyParams: LandesbedienstetenzuordnungHinzufuegenBodyParams;
-    personalnummer?: string;
 }
 
 /**
@@ -75,36 +51,6 @@ export interface PersonenkontextApiInterface {
     /**
      */
     dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexte(requestParameters: DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DBiamPersonResponse>;
-
-    /**
-     * 
-     * @param {string} personId The ID for the person.
-     * @param {PersonenzuordnungenBearbeitenBodyParams} personenzuordnungenBearbeitenBodyParams 
-     * @param {string} [personalnummer] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof PersonenkontextApiInterface
-     */
-    personenkontextControllerBearbeitePersonenzuordnungenRaw(requestParameters: PersonenkontextControllerBearbeitePersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>>;
-
-    /**
-     */
-    personenkontextControllerBearbeitePersonenzuordnungen(requestParameters: PersonenkontextControllerBearbeitePersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse>;
-
-    /**
-     * 
-     * @param {string} personId The ID for the person.
-     * @param {LandesbedienstetenzuordnungHinzufuegenBodyParams} landesbedienstetenzuordnungHinzufuegenBodyParams 
-     * @param {string} [personalnummer] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof PersonenkontextApiInterface
-     */
-    personenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRaw(requestParameters: PersonenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>>;
-
-    /**
-     */
-    personenkontextControllerFuegeLandesbedienstetenzuordnungHinzu(requestParameters: PersonenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse>;
 
 }
 
@@ -154,110 +100,6 @@ export class PersonenkontextApi extends runtime.BaseAPI implements Personenkonte
      */
     async dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexte(requestParameters: DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DBiamPersonResponse> {
         const response = await this.dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     */
-    async personenkontextControllerBearbeitePersonenzuordnungenRaw(requestParameters: PersonenkontextControllerBearbeitePersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>> {
-        if (requestParameters.personId === null || requestParameters.personId === undefined) {
-            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling personenkontextControllerBearbeitePersonenzuordnungen.');
-        }
-
-        if (requestParameters.personenzuordnungenBearbeitenBodyParams === null || requestParameters.personenzuordnungenBearbeitenBodyParams === undefined) {
-            throw new runtime.RequiredError('personenzuordnungenBearbeitenBodyParams','Required parameter requestParameters.personenzuordnungenBearbeitenBodyParams was null or undefined when calling personenkontextControllerBearbeitePersonenzuordnungen.');
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters.personalnummer !== undefined) {
-            queryParameters['personalnummer'] = requestParameters.personalnummer;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/personenkontexte/person/{personId}`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
-            method: 'PUT',
-            headers: headerParameters,
-            query: queryParameters,
-            body: PersonenzuordnungenBearbeitenBodyParamsToJSON(requestParameters.personenzuordnungenBearbeitenBodyParams),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontexteUpdateResponseFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async personenkontextControllerBearbeitePersonenzuordnungen(requestParameters: PersonenkontextControllerBearbeitePersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse> {
-        const response = await this.personenkontextControllerBearbeitePersonenzuordnungenRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     */
-    async personenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRaw(requestParameters: PersonenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>> {
-        if (requestParameters.personId === null || requestParameters.personId === undefined) {
-            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling personenkontextControllerFuegeLandesbedienstetenzuordnungHinzu.');
-        }
-
-        if (requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams === null || requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams === undefined) {
-            throw new runtime.RequiredError('landesbedienstetenzuordnungHinzufuegenBodyParams','Required parameter requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams was null or undefined when calling personenkontextControllerFuegeLandesbedienstetenzuordnungHinzu.');
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters.personalnummer !== undefined) {
-            queryParameters['personalnummer'] = requestParameters.personalnummer;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/personenkontexte/person/{personId}/landesbedienstetenzuordnungen`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: LandesbedienstetenzuordnungHinzufuegenBodyParamsToJSON(requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontexteUpdateResponseFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async personenkontextControllerFuegeLandesbedienstetenzuordnungHinzu(requestParameters: PersonenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse> {
-        const response = await this.personenkontextControllerFuegeLandesbedienstetenzuordnungHinzuRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
