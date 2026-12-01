@@ -99,7 +99,7 @@ async function updatePersonenkontexteWithRetry(
   validate?: (result: PersonenkontexteUpdateResponse) => void,
 ): Promise<void> {
   const personenuebersichtApi: DbiamPersonenuebersichtApi = constructPersonenuebersichtApi(page);
-  const personenkontextApi: PersonenkontextApi = constructPersonenkontextApi(page);
+  const personenApi: PersonenApi = constructPersonenApi(page);
 
   for (let attempt: number = 0; attempt < 3; attempt++) {
     const personenuebersicht: DBiamPersonenuebersichtResponse = await personenuebersichtApi
@@ -120,7 +120,7 @@ async function updatePersonenkontexteWithRetry(
 
     try {
       const response: ApiResponse<PersonenkontexteUpdateResponse> =
-        await personenkontextApi.personenkontextControllerBearbeitePersonenzuordnungenRaw({
+        await personenApi.personenkontextControllerEditPersonenzuordnungenRaw({
           personId,
           personenzuordnungenBearbeitenBodyParams,
         });
