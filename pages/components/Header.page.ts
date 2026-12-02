@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Page, type Request } from '@playwright/test';
 import { LandingViewPage } from '../LandingView.page';
 import { LoginViewPage } from '../LoginView.page';
 import { ProfileViewPage } from '../ProfileView.page';
@@ -11,10 +11,12 @@ export class HeaderPage {
 
   public async logout(): Promise<LandingViewPage> {
     const landingUrl: string = new URL('/', this.page.url()).href;
-    await Promise.all([
+    const [logoutRequest]: [Request, void, void] = await Promise.all([
+      this.waitForLogoutRequest(),
       this.page.waitForURL(landingUrl, { waitUntil: 'load', timeout: 15000 }),
       this.page.getByTestId('nav-logout-button').click(),
     ]);
+    expect(logoutRequest.method(), 'Logout must use a POST request').toBe('POST');
 
     const landingPage: LandingViewPage = new LandingViewPage(this.page);
     await landingPage.waitForPageLoad();
@@ -44,5 +46,11 @@ export class HeaderPage {
   public async checkIfIconsAreVisible(): Promise<void> {
     await expect(this.page.getByTestId('profile-icon')).toBeVisible();
     await expect(this.page.getByTestId('logout-icon')).toBeVisible();
+  }
+
+  private waitForLogoutRequest(): Promise<Request> {
+    return this.page.waitForRequest(
+      (request: Request): boolean => new URL(request.url()).pathname === '/api/auth/logout',
+    );
   }
 }
