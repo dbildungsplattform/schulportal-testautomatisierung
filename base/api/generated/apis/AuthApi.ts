@@ -241,7 +241,7 @@ export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
 
         const response = await this.request({
             path: `/api/auth/logout`,
-            method: 'GET',
+            method: 'POST',
             headers: headerParameters,
             query: queryParameters,
         }, initOverrides);
