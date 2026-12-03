@@ -14,7 +14,7 @@ export class HeaderPage {
     const [logoutRequest]: [Request, void, void] = await Promise.all([
       this.waitForLogoutRequest(),
       this.page.waitForURL(landingUrl, { waitUntil: 'load', timeout: 15000 }),
-      this.page.getByTestId('nav-logout-button').click(),
+      this.requestLogout(),
     ]);
     expect(logoutRequest.method(), 'Logout must use a POST request').toBe('POST');
 
@@ -30,6 +30,10 @@ export class HeaderPage {
     await this.page.context().clearCookies();
     invalidateCsrf(this.page);
     return landingPage;
+  }
+
+  public async requestLogout(): Promise<void> {
+    await this.page.getByTestId('nav-logout-button').click();
   }
 
   public async navigateToLogin(): Promise<LoginViewPage> {

@@ -24,4 +24,18 @@ export class SchuleEditViewPage {
     await this.page.getByTestId('schule-edit-form-submit-button').click();
     return new SchuleEditSuccessPage(this.page).waitForPageLoad();
   }
+
+  public async changeNameWithoutSaving(name: string): Promise<void> {
+    await this.page.getByTestId('schulname-input').locator('input').fill(name);
+  }
+
+  public async cancelUnsavedChanges(): Promise<void> {
+    await expect(this.page.getByTestId('unsaved-changes-dialog')).toBeVisible();
+    await this.page.getByTestId('close-unsaved-changes-dialog-button').click();
+    await expect(this.page.getByTestId('unsaved-changes-dialog')).toBeHidden();
+  }
+
+  public async assertSchulname(name: string): Promise<void> {
+    await expect(this.page.getByTestId('schulname-input').locator('input')).toHaveValue(name);
+  }
 }
