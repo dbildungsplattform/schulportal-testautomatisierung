@@ -7,7 +7,6 @@ node_modules/
 
 # Ignore environment variables
 /.env
-.env.mcp
 
 # Ignore temporary and debug files
 /test-results/
