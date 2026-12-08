@@ -11,7 +11,7 @@ import { RollenArt } from '../../base/api/rolleApi';
 import { createServiceProvider } from '../../base/api/serviceProviderApi';
 import { test as base, TestSchule } from '../../base/fixtures';
 import { landSH } from '../../base/organisation';
-import { schulportaladmin } from '../../base/sp';
+import { KATEGORIE_LABEL, schulportaladmin } from '../../base/sp';
 import { DEV, STAGE } from '../../base/tags';
 import { switchToNewUserAndNavigateToAdministration } from '../../base/testHelperUtils';
 import { generateAngebotname } from '../../base/utils/generateTestdata';
@@ -201,7 +201,7 @@ test.describe('Angebot bearbeiten', () => {
       });
 
       await test.step('Kategorie ändern und speichern', async () => {
-        await editPage.selectKategorie(ServiceProviderKategorie.Unterricht);
+        await editPage.selectKategorie(ServiceProviderKategorie.UnterrichtUndLernen);
         await editPage.clickSave();
         await editPage.assertSuccessMessage(angebotName);
       });
@@ -209,7 +209,11 @@ test.describe('Angebot bearbeiten', () => {
       await test.step('Neue Kategorie wird in der Angebotsübersicht angezeigt', async () => {
         const listPage: ServiceProviderManagementBySchuleViewPage =
           await editPage.navigateFromSuccessToSchulspezifischeAngeboteList();
-        await listPage.assertServiceProviderRow(angebotName, 'Unterricht', schule.name);
+        await listPage.assertServiceProviderRow(
+          angebotName,
+          KATEGORIE_LABEL[ServiceProviderKategorie.UnterrichtUndLernen],
+          schule.name,
+        );
       });
     },
   );
