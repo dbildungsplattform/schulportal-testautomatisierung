@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { ServiceProviderKategorie } from '../../../base/api/generated';
 import { KATEGORIE_LABEL } from '../../../base/sp';
+import { booleanToString } from '../../../base/utils/conversion';
 import { Autocomplete } from '../../components/Autocomplete';
 import type { ServiceProviderManagementBySchuleViewPage } from './ServiceProviderManagementBySchuleView.page';
 
@@ -10,8 +11,10 @@ export class ServiceProviderEditViewPage {
   private readonly organisationAutocomplete: Autocomplete;
   private readonly kategorieAutocomplete: Autocomplete;
   private readonly rolleZuweisenAutocomplete: Autocomplete;
+  private readonly schulspezifischeRollenerweiterungAutocomplete: Autocomplete;
   private readonly zweiFaktorAutocomplete: Autocomplete;
   private readonly kategorieSelect: Locator;
+  private readonly schulspezifischeRollenerweiterungSelect: Locator;
   private readonly nameField: Locator;
   private readonly nameInput: Locator;
   private readonly urlField: Locator;
@@ -30,6 +33,11 @@ export class ServiceProviderEditViewPage {
     this.rolleZuweisenAutocomplete = new Autocomplete(
       this.page,
       this.page.getByTestId('nachtraeglich-zuweisbar-select'),
+    );
+    this.schulspezifischeRollenerweiterungSelect = this.page.getByTestId('verfuegbar-fuer-rollenerweiterung-select');
+    this.schulspezifischeRollenerweiterungAutocomplete = new Autocomplete(
+      this.page,
+      this.schulspezifischeRollenerweiterungSelect,
     );
     this.zweiFaktorAutocomplete = new Autocomplete(this.page, this.page.getByTestId('requires2fa-select'));
     this.nameField = this.page.getByTestId('name-input');
@@ -64,8 +72,7 @@ export class ServiceProviderEditViewPage {
   }
 
   public async selectKategorie(kategorie: ServiceProviderKategorie): Promise<void> {
-    await this.kategorieAutocomplete.openModal();
-    await this.kategorieAutocomplete.selectByName(KATEGORIE_LABEL[kategorie]);
+    await this.kategorieAutocomplete.selectByTitle(KATEGORIE_LABEL[kategorie]);
   }
 
   public async clickTestUrl(): Promise<Page> {
@@ -116,9 +123,24 @@ export class ServiceProviderEditViewPage {
     await expect(this.kategorieSelect.locator('.v-field__input input')).toBeEnabled();
   }
 
-  public async assertRollenZuweisbarAndZweiFaktorDisabled(): Promise<void> {
+  public async assertRollenZuweisbarAndZweiFaktorSelectedAndDisabled(
+    rollenZuweisbar: boolean,
+    zweiFaktorErforderlich: boolean,
+  ): Promise<void> {
+    await this.rolleZuweisenAutocomplete.assertTextHard(booleanToString(rollenZuweisbar));
+    await this.zweiFaktorAutocomplete.assertTextHard(booleanToString(zweiFaktorErforderlich));
     await this.rolleZuweisenAutocomplete.isDisabled();
     await this.zweiFaktorAutocomplete.isDisabled();
+  }
+
+  public async assertSchulspezifischeRollenerweiterungSelectedAndEnabled(erweiterbar: boolean): Promise<void> {
+    await this.schulspezifischeRollenerweiterungAutocomplete.assertTextHard(booleanToString(erweiterbar));
+    await expect(this.schulspezifischeRollenerweiterungSelect.locator('.v-field__input input')).toBeEnabled();
+  }
+
+  public async assertSchulspezifischeRollenerweiterungSelectedAndDisabled(erweiterbar: boolean): Promise<void> {
+    await this.schulspezifischeRollenerweiterungAutocomplete.assertTextHard(booleanToString(erweiterbar));
+    await this.schulspezifischeRollenerweiterungAutocomplete.isDisabled();
   }
 
   public async assertNameRequiredHint(): Promise<void> {

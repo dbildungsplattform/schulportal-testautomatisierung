@@ -14,7 +14,7 @@ import { landSH } from '../../base/organisation';
 import { KATEGORIE_LABEL, schulportaladmin } from '../../base/sp';
 import { DEV, STAGE } from '../../base/tags';
 import { switchToNewUserAndNavigateToAdministration } from '../../base/testHelperUtils';
-import { generateAngebotname } from '../../base/utils/generateTestdata';
+import { generateAngebotname, getTestDataPrefix } from '../../base/utils/generateTestdata';
 import { PersonManagementViewPage } from '../../pages/admin/personen/PersonManagementView.page';
 import { ServiceProviderDetailsBySchuleViewPage } from '../../pages/admin/service-provider/ServiceProviderDetailsBySchuleView.page';
 import { ServiceProviderDetailsViewPage } from '../../pages/admin/service-provider/ServiceProviderDetailsView.page';
@@ -23,7 +23,7 @@ import { ServiceProviderManagementBySchuleViewPage } from '../../pages/admin/ser
 import { ServiceProviderManagementViewPage } from '../../pages/admin/service-provider/ServiceProviderManagementView.page';
 
 const URL_MIT_QUERY_STRING: string = 'https://meine-test-url.de?q=test';
-const FEHLERHAFTE_URL: string = 'kein-gueltiges-url-format';
+const FEHLERHAFTE_URL: string = 'https://[broken';
 
 interface SchulspezifischesAngebotFixture {
   managementPage: ServiceProviderManagementBySchuleViewPage;
@@ -163,6 +163,7 @@ test.describe('Angebot bearbeiten', () => {
     async ({ asSchuladminEingeschraenktVerwalten }) => {
       const { managementPage, schule, angebotName } = asSchuladminEingeschraenktVerwalten;
       const neuerName: string = generateAngebotname();
+      const neueUrl: string = 'https://org1.de';
 
       const editPage: ServiceProviderEditViewPage = await test.step('Bearbeitung öffnen', async () => {
         const detailsPage: ServiceProviderDetailsBySchuleViewPage =
@@ -170,16 +171,18 @@ test.describe('Angebot bearbeiten', () => {
         return detailsPage.clickServiceProviderBearbeiten();
       });
 
-      await test.step('"Bereitgestellt von" ist vorausgewählt und nicht änderbar', async () => {
+      await test.step('Vorauswahl und schreibgeschützte Felder prüfen', async () => {
         await editPage.assertOrganisationPreselectedAndReadonly(schule.name);
+        await editPage.assertSchulspezifischeRollenerweiterungSelectedAndDisabled(true);
         await editPage.assertNameAndUrlVisible();
       });
 
       await test.step('Name und URL ändern und speichern', async () => {
         await editPage.enterName(neuerName);
-        await editPage.enterUrl('https://org1.de');
+        await editPage.enterUrl(neueUrl);
         await editPage.clickSave();
         await editPage.assertSuccessMessage(neuerName);
+        await editPage.assertSuccessUrl(neueUrl);
       });
     },
   );
@@ -201,7 +204,7 @@ test.describe('Angebot bearbeiten', () => {
       });
 
       await test.step('Kategorie ändern und speichern', async () => {
-        await editPage.selectKategorie(ServiceProviderKategorie.UnterrichtUndLernen);
+        await editPage.selectKategorie(ServiceProviderKategorie.Unterricht);
         await editPage.clickSave();
         await editPage.assertSuccessMessage(angebotName);
       });
@@ -211,7 +214,7 @@ test.describe('Angebot bearbeiten', () => {
           await editPage.navigateFromSuccessToSchulspezifischeAngeboteList();
         await listPage.assertServiceProviderRow(
           angebotName,
-          KATEGORIE_LABEL[ServiceProviderKategorie.UnterrichtUndLernen],
+          KATEGORIE_LABEL[ServiceProviderKategorie.Unterricht],
           schule.name,
         );
       });
@@ -279,7 +282,7 @@ test.describe('Angebot bearbeiten', () => {
         await editPage.enterUrl(FEHLERHAFTE_URL);
         await editPage.clickSave();
         await editPage.assertSuccessMessage(angebotName);
-        await editPage.assertSuccessUrl(`https://${FEHLERHAFTE_URL}`);
+        await editPage.assertSuccessUrl(FEHLERHAFTE_URL);
       });
     },
   );
@@ -369,6 +372,9 @@ test.describe('Angebot bearbeiten', () => {
     { tag: [DEV, STAGE] },
     async ({ asSchuladminMitZweitemAngebot }) => {
       const { managementPage, angebotName, zweitesAngebotName } = asSchuladminMitZweitemAngebot;
+      const testRunPrefix: string = getTestDataPrefix();
+      const secondAngebotSuffix: string = zweitesAngebotName.slice(testRunPrefix.length);
+      const caseVariantName: string = `${testRunPrefix}${secondAngebotSuffix.charAt(0).toLowerCase()}${secondAngebotSuffix.slice(1)}`;
 
       const editPage: ServiceProviderEditViewPage = await test.step('Bearbeitung öffnen', async () => {
         const detailsPage: ServiceProviderDetailsBySchuleViewPage =
@@ -377,7 +383,7 @@ test.describe('Angebot bearbeiten', () => {
       });
 
       await test.step('Vorhandenen Namen eingeben und speichern', async () => {
-        await editPage.enterName(zweitesAngebotName);
+        await editPage.enterName(caseVariantName);
         await editPage.clickSave();
         await editPage.assertDuplicateNameError();
       });
@@ -385,7 +391,7 @@ test.describe('Angebot bearbeiten', () => {
   );
 
   test(
-    'SPSH-3589: Als Landesadmin sind 2FA und Rollenzuweisung nicht bearbeitbar',
+    'SPSH-3589: Als Landesadmin bleiben geschützte Merkmale unverändert und Rollenerweiterung bearbeitbar',
     { tag: [DEV, STAGE] },
     async ({ asLandesadminSchulspezifisch }) => {
       const { managementPage, angebotName } = asLandesadminSchulspezifisch;
@@ -396,8 +402,9 @@ test.describe('Angebot bearbeiten', () => {
         return detailsPage.clickServiceProviderBearbeiten();
       });
 
-      await test.step('Feldzustände prüfen', async () => {
-        await editPage.assertRollenZuweisbarAndZweiFaktorDisabled();
+      await test.step('Vorgegebene Werte und Bearbeitbarkeit prüfen', async () => {
+        await editPage.assertRollenZuweisbarAndZweiFaktorSelectedAndDisabled(true, false);
+        await editPage.assertSchulspezifischeRollenerweiterungSelectedAndEnabled(true);
         await editPage.assertKategorieEditable();
       });
     },

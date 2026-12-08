@@ -163,7 +163,8 @@ export class ServiceProviderManagementBySchuleViewPage {
   }
 
   public async assertServiceProviderRow(angebotName: string, kategorie: string, providedBy: string): Promise<void> {
-    await this.dataTable.checkCellInRow(angebotName, 0, kategorie);
+    const row: Locator = this.dataTable.getRow(angebotName);
+    await expect(row.locator('td').nth(0)).toHaveText(kategorie);
     await this.dataTable.checkCellInRow(angebotName, 2, providedBy);
   }
 
