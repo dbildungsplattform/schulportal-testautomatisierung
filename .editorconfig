@@ -9,6 +9,3 @@ trim_trailing_whitespace = true
 [*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,html,css,scss}]
 indent_style = space
 indent_size = 2
-
-[*.{ts,tsx,js,mjs,cjs}]
-quote_type = single

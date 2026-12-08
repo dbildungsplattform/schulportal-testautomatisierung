@@ -1,18 +1,4 @@
-* text=auto
-
-*.ts text eol=lf
-*.tsx text eol=lf
-*.js text eol=lf
-*.mjs text eol=lf
-*.cjs text eol=lf
-*.json text eol=lf
-*.md text eol=lf
-*.yml text eol=lf
-*.yaml text eol=lf
-*.html text eol=lf
-*.css text eol=lf
-*.scss text eol=lf
-*.svg text eol=lf
+* text=auto eol=lf
 
 *.png binary
 *.jpg binary
@@ -20,3 +6,4 @@
 *.gif binary
 *.ico binary
 *.pdf binary
+*.jar binary
