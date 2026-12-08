@@ -2,39 +2,55 @@ import { Browser, BrowserContext, chromium, Page } from '@playwright/test';
 
 import {
   ApiResponse,
-  ManageableServiceProviderListEntryResponse,
+  ManageableServiceProviderSimpleListEntryResponse,
+  OrganisationControllerFindOrganizations200Response,
   OrganisationenApi,
   OrganisationResponse,
   OrganisationsTyp,
+  PersonControllerFindPersons200Response,
   PersonenApi,
   PersonendatensatzResponse,
-  PersonenFrontendApi,
-  PersonFrontendControllerFindPersons200Response,
   ProviderApi,
-  ProviderControllerGetManageableServiceProvidersForOrganisationId200Response,
+  ProviderControllerFindRollenerweiterungenByServiceProviderId200Response,
+  ProviderControllerGetManageableServiceProviders200Response,
+  ResponseError,
   RolleApi,
+  RolleControllerFindRollen200Response,
+  RollenerweiterungWithExtendedDataResponse,
   RolleWithServiceProvidersResponse,
 } from '../base/api/generated';
 import { constructOrganisationApi } from '../base/api/organisationApi';
-import { constructPersonenApi, constructPersonenFrontendApi } from '../base/api/personApi';
+import { constructPersonenApi } from '../base/api/personApi';
 import { constructRolleApi } from '../base/api/rolleApi';
 import { constructProviderApi } from '../base/api/serviceProviderApi';
 import { loginAndNavigateToAdministration } from '../base/testHelperUtils';
+import { getTestDataPrefix } from '../base/utils/generateTestdata';
+import { ignoreHTTPSErrors } from '../playwright.config';
 
 const FRONTEND_URL: string = process.env.FRONTEND_URL ?? '';
-const shardIndex = process.env.SHARD_INDEX ?? '0';
-const shardLetter = String.fromCharCode(65 + parseInt(shardIndex, 10)); // 0→A, 1→B, 2→C
 
-const testDataPrefix: string = `TAuto-PW-S${shardIndex}`;
-const personDataPrefix = `TAuto-PW-S${shardLetter}`;
 const limit: number = 100;
 const batchSize: number = 20;
+
+async function logDeleteError(reason: unknown): Promise<void> {
+  if (reason instanceof ResponseError) {
+    const body: string = await reason.response.text();
+    console.error(`cleanup: delete failed (${reason.response.status} ${reason.response.url})`, body);
+  } else {
+    console.error('cleanup: delete failed', reason);
+  }
+}
 
 async function cleanup<T>(get: () => Promise<T[]>, del: (item: T) => Promise<void>): Promise<void> {
   let items: T[] = await get();
   do {
     for (const promise of getBatchedDelPromise(items, del)) {
-      await promise;
+      const results: PromiseSettledResult<void>[] = await promise;
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          await logDeleteError(result.reason);
+        }
+      }
     }
     items = await get();
   } while (items.length > 0);
@@ -49,20 +65,39 @@ function* getBatchedDelPromise<T>(
   }
 }
 
+const maxAttempts: number = 3;
+
 export default async function globalTeardown(): Promise<void> {
+  const testDataPrefix: string = getTestDataPrefix();
   console.log('Global teardown started');
 
-  const browser: Browser = await chromium.launch();
-  const context: BrowserContext = await browser.newContext({
-    baseURL: FRONTEND_URL,
-    ignoreHTTPSErrors: true,
-  });
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // fresh browser/session per attempt: a disposed request context can't be reused, cleanup queries are idempotent (prefix-based)
+    const browser: Browser = await chromium.launch();
+    const context: BrowserContext = await browser.newContext({
+      baseURL: FRONTEND_URL,
+      ignoreHTTPSErrors,
+    });
+    const page: Page = await context.newPage();
 
-  const page: Page = await context.newPage();
+    try {
+      await runCleanup(page, testDataPrefix);
+      console.log('Global teardown finished successfully');
+      return;
+    } catch (error) {
+      console.error(`Global teardown attempt ${attempt}/${maxAttempts} failed`, error);
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+}
 
-  try {
+async function runCleanup(page: Page, testDataPrefix: string): Promise<void> {
+  {
     const personApi: PersonenApi = constructPersonenApi(page);
-    const personFrontendApi: PersonenFrontendApi = constructPersonenFrontendApi(page);
     const rolleApi: RolleApi = constructRolleApi(page);
     const organisationApi: OrganisationenApi = constructOrganisationApi(page);
     const providerApi: ProviderApi = constructProviderApi(page);
@@ -77,11 +112,10 @@ export default async function globalTeardown(): Promise<void> {
 
     await cleanup(
       async () => {
-        const resp: PersonFrontendControllerFindPersons200Response =
-          await personFrontendApi.personFrontendControllerFindPersons({
-            suchFilter: personDataPrefix,
-            limit,
-          });
+        const resp: PersonControllerFindPersons200Response = await personApi.personControllerFindPersons({
+          suchFilter: testDataPrefix,
+          limit,
+        });
         console.log(`${resp.total} personen to delete`);
         return resp.items;
       },
@@ -96,16 +130,62 @@ export default async function globalTeardown(): Promise<void> {
 
     await cleanup(
       async () => {
-        const wrappedResponse: ApiResponse<RolleWithServiceProvidersResponse[]> =
+        const wrappedResponse: ApiResponse<RolleControllerFindRollen200Response> =
           await rolleApi.rolleControllerFindRollenRaw({
             searchStr: testDataPrefix,
             limit,
           });
-        console.log(`${wrappedResponse.raw.headers.get('X-Paging-Total')} rollen to delete`);
-        return wrappedResponse.value();
+        const response: RolleControllerFindRollen200Response = await wrappedResponse.value();
+        console.log(`${response.total} rollen to delete`);
+        return response.items;
       },
       async (item: RolleWithServiceProvidersResponse) =>
         await rolleApi.rolleControllerDeleteRolle({ rolleId: item.id }),
+    );
+
+    // ---------------------------------------------------------------------
+    // ANGEBOTE LÖSCHEN
+    // ---------------------------------------------------------------------
+    // Muss vor dem Löschen der Schulen passieren: Schulen können offenbar nicht gelöscht werden,
+    // solange irgendein Angebot (auch nur geerbt/sichtbar, nicht direkt administriert) existiert.
+    // Sucht auf allen Ebenen (nicht nur Landesebene) und ignoriert Merkmale, da sonst Angebote ohne
+    // VERFUEGBAR_FUER_ROLLENERWEITERUNG in der merkmal-gefilterten Schulverwaltungsliste unsichtbar
+    // blieben und ihre Schule dauerhaft mit ORGANISATION_HAT_ANGEBOTE blockiert hätten.
+    console.log('Angebote löschen');
+
+    await cleanup(
+      async () => {
+        const wrappedResponse: ApiResponse<ProviderControllerGetManageableServiceProviders200Response> =
+          await providerApi.providerControllerGetManageableServiceProvidersRaw({
+            searchFilter: testDataPrefix,
+            limit,
+          });
+        const response: ProviderControllerGetManageableServiceProviders200Response = await wrappedResponse.value();
+        console.log(`${response.total} Angebote löschen`);
+        return response.items;
+      },
+      async (item: ManageableServiceProviderSimpleListEntryResponse) => {
+        await cleanup(
+          async () => {
+            const wrappedResponse: ApiResponse<ProviderControllerFindRollenerweiterungenByServiceProviderId200Response> =
+              await providerApi.providerControllerFindRollenerweiterungenByServiceProviderIdRaw({
+                angebotId: item.id,
+                limit: 500,
+              });
+            return (await wrappedResponse.value()).items;
+          },
+          async (rollenerweiterung: RollenerweiterungWithExtendedDataResponse) =>
+            rolleApi.rollenerweiterungControllerApplyRollenerweiterungChanges({
+              angebotId: item.id,
+              organisationId: rollenerweiterung.organisationId,
+              applyRollenerweiterungBodyParams: {
+                addErweiterungenForRolleIds: [],
+                removeErweiterungenForRolleIds: [rollenerweiterung.rolleId],
+              },
+            }),
+        );
+        await providerApi.providerControllerDeleteServiceProvider({ angebotId: item.id });
+      },
     );
 
     // ---------------------------------------------------------------------
@@ -115,18 +195,19 @@ export default async function globalTeardown(): Promise<void> {
 
     await cleanup(
       async () => {
-        const wrappedResponse: ApiResponse<OrganisationResponse[]> =
+        const wrappedResponse: ApiResponse<OrganisationControllerFindOrganizations200Response> =
           await organisationApi.organisationControllerFindOrganizationsRaw({
             searchString: testDataPrefix,
             typ: OrganisationsTyp.Klasse,
             limit,
           });
-        const items: OrganisationResponse[] = await wrappedResponse.value();
+        const response: OrganisationControllerFindOrganizations200Response = await wrappedResponse.value();
+        const items: OrganisationResponse[] = response.items;
         console.log(
           'Sample klassen found:',
-          items.slice(0, 10).map((i: OrganisationResponse) => i.name),
+          response.items.slice(0, 10).map((i: OrganisationResponse) => i.name),
         );
-        console.log(`${wrappedResponse.raw.headers.get('X-Paging-Total')} klassen to delete`);
+        console.log(`${response.total} klassen to delete`);
         return items;
       },
       async (item: OrganisationResponse) =>
@@ -140,77 +221,34 @@ export default async function globalTeardown(): Promise<void> {
 
     await cleanup(
       async () => {
-        const wrappedResponse: ApiResponse<OrganisationResponse[]> =
+        const wrappedResponse: ApiResponse<OrganisationControllerFindOrganizations200Response> =
           await organisationApi.organisationControllerFindOrganizationsRaw({
             searchString: testDataPrefix,
             typ: OrganisationsTyp.Schule,
             limit,
           });
-        console.log(`${wrappedResponse.raw.headers.get('X-Paging-Total')} schulen to delete`);
-        return wrappedResponse.value();
+        const response: OrganisationControllerFindOrganizations200Response = await wrappedResponse.value();
+        console.log(`${response.total} schulen to delete`);
+        return response.items;
       },
       async (item: OrganisationResponse) => {
         // Klassen der Schule löschen (auch solche mit numerischen Namen ohne Testdaten-Präfix)
         await cleanup(
           async () => {
-            const wrappedResponse: ApiResponse<OrganisationResponse[]> =
+            const wrappedResponse: ApiResponse<OrganisationControllerFindOrganizations200Response> =
               await organisationApi.organisationControllerFindOrganizationsRaw({
                 administriertVon: [item.id],
                 typ: OrganisationsTyp.Klasse,
                 limit,
               });
-            return wrappedResponse.value();
+            return (await wrappedResponse.value()).items;
           },
           async (klasse: OrganisationResponse) =>
             organisationApi.organisationControllerDeleteOrganisation({ organisationId: klasse.id }),
-        );
-        await cleanup(
-          async () => {
-            const wrappedResponse: ApiResponse<ProviderControllerGetManageableServiceProvidersForOrganisationId200Response> =
-              await providerApi.providerControllerGetManageableServiceProvidersForOrganisationIdRaw({
-                organisationId: item.id,
-                limit,
-              });
-            const angebote: ProviderControllerGetManageableServiceProvidersForOrganisationId200Response =
-              await wrappedResponse.value();
-            if (angebote.total === 0) return [];
-
-            console.log(`${angebote.total} Angebote für ${item.id}:${item.name} löschen`);
-            return angebote.items.filter(
-              (angebot) => angebot.name.startsWith(testDataPrefix) || angebot.administrationsebene.id === item.id,
-            );
-          },
-          async (angebot: ManageableServiceProviderListEntryResponse) => {
-            const rollenIds: string[] = angebot.rollenerweiterungen.map((re) => re.rolle.id);
-            if (rollenIds.length > 0) {
-              console.log(
-                `${angebot.rollenerweiterungen.length} Rollenerweiterungen für ${angebot.id}:${angebot.name} an ${item.id}:${item.name} löschen`,
-              );
-              await rolleApi.rollenerweiterungControllerApplyRollenerweiterungChanges({
-                angebotId: angebot.id,
-                organisationId: item.id,
-                applyRollenerweiterungBodyParams: {
-                  addErweiterungenForRolleIds: [],
-                  removeErweiterungenForRolleIds: rollenIds,
-                },
-              });
-            }
-
-            if (angebot.administrationsebene.id === item.id) {
-              await providerApi.providerControllerDeleteServiceProvider({ angebotId: angebot.id });
-            }
-          },
         );
 
         return organisationApi.organisationControllerDeleteOrganisation({ organisationId: item.id });
       },
     );
-
-    console.log('Global teardown finished successfully');
-  } catch (error) {
-    console.error('Global teardown failed', error);
-    throw error;
-  } finally {
-    await browser.close();
   }
 }

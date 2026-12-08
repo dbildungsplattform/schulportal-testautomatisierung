@@ -69,7 +69,11 @@ A top-level `describe` block is not needed if the file name makes it clear what 
 Module-level mutable state (e.g. `let usernames: string[] = []`) is error-prone with parallel test workers. Therefore:
 - Use variables only test-locally (`test`) or suite-locally (`test.describe`).
 - Do not use global arrays/objects for created data.
-- For reusable setup/teardown, use Playwright custom fixtures (`test.extend`) in the medium to long term.
+
+Furthermore, relying on global data can pollute your test with state from other tests. Each test should create a separate, unique school, and assign all its data to that school.
+- For reusable setup/teardown, use Playwright custom fixtures (`test.extend`).
+- Use the global school fixtures only for pure read-only tests.
+- When asserting lists, filter by your school where possible to avoid reading globally visible data.
 
 ## test.step() Guidelines
 
@@ -102,11 +106,11 @@ npx playwright test
 # Tags
 Tags allow targeted control over test execution. For example, tests can be run only on stage or only on dev, depending on which third-party systems or other circumstances must be considered. The following matrix shows the available tags and what they cover.
 
-| Tag         | Basic Functions | LDAP | Third-Party Systems | Login |
-| ----------- | --------------- | ---- | ------------------- | ----- |
-| dev         | x               | x    |                     |       |
-| stage       | x               |      | x                   |       |
-| stage-smoke |                 |      |                     | x     |
+| Tag         | Basic Functions | Third-Party Systems | Login |
+| ----------- | --------------- | ------------------- | ----- |
+| dev         | x               |                     |       |
+| stage       | x               | x                   |       |
+| stage-smoke |                 |                     | x     |
 
 Tags are always given in alphabetical order: `{ tag: [DEV, STAGE] }`, not `{ tag: [STAGE, DEV] }`. Consistent order makes searching and review easier.
 

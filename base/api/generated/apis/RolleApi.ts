@@ -18,16 +18,15 @@ import type {
   ApplyRollenerweiterungBodyParams,
   ApplyRollenerweiterungChangesBodyParams,
   CreateRolleBodyParams,
-  CreateRollenerweiterungBodyParams,
   DbiamApplyRollenerweiterungMultiError,
   DbiamRolleError,
+  RolleControllerFindRollen200Response,
   RolleControllerFindRollenAvailableForPersonAdministration200Response,
   RolleServiceProviderResponse,
   RolleWithServiceProvidersResponse,
   RollenArt,
   RollenMerkmal,
   RollenSystemRechtEnum,
-  RollenerweiterungResponse,
   ServiceProviderResponse,
   SystemRechtResponse,
   UpdateRolleBodyParams,
@@ -39,12 +38,12 @@ import {
     ApplyRollenerweiterungChangesBodyParamsToJSON,
     CreateRolleBodyParamsFromJSON,
     CreateRolleBodyParamsToJSON,
-    CreateRollenerweiterungBodyParamsFromJSON,
-    CreateRollenerweiterungBodyParamsToJSON,
     DbiamApplyRollenerweiterungMultiErrorFromJSON,
     DbiamApplyRollenerweiterungMultiErrorToJSON,
     DbiamRolleErrorFromJSON,
     DbiamRolleErrorToJSON,
+    RolleControllerFindRollen200ResponseFromJSON,
+    RolleControllerFindRollen200ResponseToJSON,
     RolleControllerFindRollenAvailableForPersonAdministration200ResponseFromJSON,
     RolleControllerFindRollenAvailableForPersonAdministration200ResponseToJSON,
     RolleServiceProviderResponseFromJSON,
@@ -57,8 +56,6 @@ import {
     RollenMerkmalToJSON,
     RollenSystemRechtEnumFromJSON,
     RollenSystemRechtEnumToJSON,
-    RollenerweiterungResponseFromJSON,
-    RollenerweiterungResponseToJSON,
     ServiceProviderResponseFromJSON,
     ServiceProviderResponseToJSON,
     SystemRechtResponseFromJSON,
@@ -77,29 +74,53 @@ export interface RolleControllerCreateRolleRequest {
     createRolleBodyParams: CreateRolleBodyParams;
 }
 
-export interface RolleControllerCreateRollenerweiterungRequest {
-    createRollenerweiterungBodyParams: CreateRollenerweiterungBodyParams;
-}
-
 export interface RolleControllerDeleteRolleRequest {
     rolleId: string;
+}
+
+export interface RolleControllerFindAvailableRollenForPersonenkontextCreationRequest {
+    organisationId: string;
+    offset?: number;
+    limit?: number;
+    rollenartForPerson?: RollenArt;
+    rolleName?: string | null;
+    systemrecht?: RollenSystemRechtEnum;
 }
 
 export interface RolleControllerFindRolleByIdWithServiceProvidersRequest {
     rolleId: string;
 }
 
+export interface RolleControllerFindRolleForMptZuordnungByIdRequest {
+    rolleId: string;
+    organisationId?: string | null;
+}
+
 export interface RolleControllerFindRollenRequest {
     offset?: number;
     limit?: number;
     searchStr?: string;
-    organisationContextForOperation?: string;
-    organisationenForFilter?: Array<string>;
-    rolleIds?: Array<string>;
-    systemrechte?: Array<RollenSystemRechtEnum>;
+    organisationIds?: Array<string>;
     rollenarten?: Array<RollenArt>;
     merkmale?: Array<RollenMerkmal>;
     serviceProviderIds?: Array<string>;
+}
+
+export interface RolleControllerFindRollenAvailableForErweiterungRequest {
+    organisationId: string;
+    offset?: number;
+    limit?: number;
+    searchStr?: string;
+    rollenarten?: Array<RollenArt>;
+    systemrechte?: Array<RollenSystemRechtEnum>;
+}
+
+export interface RolleControllerFindRollenAvailableForImportRequest {
+    organisationId: string;
+    offset?: number;
+    limit?: number;
+    searchStr?: string;
+    rollenarten?: Array<RollenArt>;
 }
 
 export interface RolleControllerFindRollenAvailableForPersonAdministrationRequest {
@@ -108,6 +129,13 @@ export interface RolleControllerFindRollenAvailableForPersonAdministrationReques
     searchStr?: string;
     organisationIds?: Array<string>;
     systemrechte?: Array<RollenSystemRechtEnum>;
+}
+
+export interface RolleControllerFindRollenForMptZuordnungRequest {
+    offset?: number;
+    limit?: number;
+    searchStr?: string;
+    organisationIds?: Array<string>;
 }
 
 export interface RolleControllerFindRollenerweiterungenForRolleAndOrgaRequest {
@@ -172,22 +200,6 @@ export interface RolleApiInterface {
     rolleControllerCreateRolle(requestParameters: RolleControllerCreateRolleRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleWithServiceProvidersResponse>;
 
     /**
-     * Create a new rollenerweiterung.
-     * @summary 
-     * @param {CreateRollenerweiterungBodyParams} createRollenerweiterungBodyParams 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof RolleApiInterface
-     */
-    rolleControllerCreateRollenerweiterungRaw(requestParameters: RolleControllerCreateRollenerweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RollenerweiterungResponse>>;
-
-    /**
-     * Create a new rollenerweiterung.
-     * 
-     */
-    rolleControllerCreateRollenerweiterung(requestParameters: RolleControllerCreateRollenerweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RollenerweiterungResponse>;
-
-    /**
      * Delete a role by id.
      * @summary 
      * @param {string} rolleId The id for the rolle.
@@ -202,6 +214,27 @@ export interface RolleApiInterface {
      * 
      */
     rolleControllerDeleteRolle(requestParameters: RolleControllerDeleteRolleRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
+
+    /**
+     * Find available rollen for personenkontext creation.
+     * @summary 
+     * @param {string} organisationId The organisationId for which the available rollen should be found
+     * @param {number} [offset] The offset of the paginated list.
+     * @param {number} [limit] The requested limit for the page size.
+     * @param {RollenArt} [rollenartForPerson] The rollenart of the person for whom the available rollen should be found
+     * @param {string} [rolleName] The rolleName for which the available rollen should be found
+     * @param {RollenSystemRechtEnum} [systemrecht] The systemrecht for which the available rollen should be found
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof RolleApiInterface
+     */
+    rolleControllerFindAvailableRollenForPersonenkontextCreationRaw(requestParameters: RolleControllerFindAvailableRollenForPersonenkontextCreationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollenAvailableForPersonAdministration200Response>>;
+
+    /**
+     * Find available rollen for personenkontext creation.
+     * 
+     */
+    rolleControllerFindAvailableRollenForPersonenkontextCreation(requestParameters: RolleControllerFindAvailableRollenForPersonenkontextCreationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollenAvailableForPersonAdministration200Response>;
 
     /**
      * Get rolle by id.
@@ -220,15 +253,29 @@ export interface RolleApiInterface {
     rolleControllerFindRolleByIdWithServiceProviders(requestParameters: RolleControllerFindRolleByIdWithServiceProvidersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleWithServiceProvidersResponse>;
 
     /**
+     * Get a single MPT rolle the user is allowed to administer.
+     * @summary 
+     * @param {string} rolleId The id for the rolle.
+     * @param {string} [organisationId] Restricts the rolle to the given organisation and its children.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof RolleApiInterface
+     */
+    rolleControllerFindRolleForMptZuordnungByIdRaw(requestParameters: RolleControllerFindRolleForMptZuordnungByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleWithServiceProvidersResponse>>;
+
+    /**
+     * Get a single MPT rolle the user is allowed to administer.
+     * 
+     */
+    rolleControllerFindRolleForMptZuordnungById(requestParameters: RolleControllerFindRolleForMptZuordnungByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleWithServiceProvidersResponse>;
+
+    /**
      * List all rollen.
      * @summary 
      * @param {number} [offset] The offset of the paginated list.
      * @param {number} [limit] The requested limit for the page size.
      * @param {string} [searchStr] The name for the role.
-     * @param {string} [organisationContextForOperation] Only relevant when systemrechte contains ROLLEN_ERWEITERN or IMPORT_DURCHFUEHREN. Provides the organisation context for the requested workflow operation. If provided, only roles available for that organisation will be returned. Mutually exclusive with organisationenForFilter.
-     * @param {Array<string>} [organisationenForFilter] Only relevant when systemrechte contains ROLLEN_VERWALTEN or no systemrechte is provided. Filters the result to roles administered by any of the given organisations. Mutually exclusive with organisationContextForOperation.
-     * @param {Array<string>} [rolleIds] The ids of the selected Rollen. If provided, these Rollen will be returned regardless of the other filters since they are required by the frontend
-     * @param {Array<RollenSystemRechtEnum>} [systemrechte] Determines the authorization context for this request. Use ROLLEN_VERWALTEN (default) with organisationIdsForFilter for general role administration. Use ROLLEN_ERWEITERN or IMPORT_DURCHFUEHREN with organisationIdContextForOperation for workflow-specific role lookups. Can only be ROLLEN_VERWALTEN, ROLLEN_ERWEITERN or both, or IMPORT_DURCHFUEHREN.
+     * @param {Array<string>} [organisationIds] Filters the result to Rollen administered by any of the given organisations.
      * @param {Array<RollenArt>} [rollenarten] Filter roles by rollenart.
      * @param {Array<RollenMerkmal>} [merkmale] Filter roles by merkmal.
      * @param {Array<string>} [serviceProviderIds] Filter roles by service provider ids.
@@ -236,13 +283,54 @@ export interface RolleApiInterface {
      * @throws {RequiredError}
      * @memberof RolleApiInterface
      */
-    rolleControllerFindRollenRaw(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<RolleWithServiceProvidersResponse>>>;
+    rolleControllerFindRollenRaw(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>>;
 
     /**
      * List all rollen.
      * 
      */
-    rolleControllerFindRollen(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<RolleWithServiceProvidersResponse>>;
+    rolleControllerFindRollen(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response>;
+
+    /**
+     * List all rollen that are available for the Rollenerweiterung workflow.
+     * @summary 
+     * @param {string} organisationId The organisation the Rollenerweiterung is performed for.
+     * @param {number} [offset] The offset of the paginated list.
+     * @param {number} [limit] The requested limit for the page size.
+     * @param {string} [searchStr] The name for the role.
+     * @param {Array<RollenArt>} [rollenarten] Filter roles by rollenart.
+     * @param {Array<RollenSystemRechtEnum>} [systemrechte] Systemrechte the requesting user\&#39;s permissions are evaluated against. Including gated rights additionally returns roles carrying the paired gated Merkmale. Can only be ROLLEN_ERWEITERN and optionally any gated right. Defaults to ROLLEN_ERWEITERN.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof RolleApiInterface
+     */
+    rolleControllerFindRollenAvailableForErweiterungRaw(requestParameters: RolleControllerFindRollenAvailableForErweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>>;
+
+    /**
+     * List all rollen that are available for the Rollenerweiterung workflow.
+     * 
+     */
+    rolleControllerFindRollenAvailableForErweiterung(requestParameters: RolleControllerFindRollenAvailableForErweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response>;
+
+    /**
+     * List all rollen that are available for the Personen-Import workflow.
+     * @summary 
+     * @param {string} organisationId The organisation the import is performed for.
+     * @param {number} [offset] The offset of the paginated list.
+     * @param {number} [limit] The requested limit for the page size.
+     * @param {string} [searchStr] The name for the role.
+     * @param {Array<RollenArt>} [rollenarten] Filter roles by rollenart.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof RolleApiInterface
+     */
+    rolleControllerFindRollenAvailableForImportRaw(requestParameters: RolleControllerFindRollenAvailableForImportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>>;
+
+    /**
+     * List all rollen that are available for the Personen-Import workflow.
+     * 
+     */
+    rolleControllerFindRollenAvailableForImport(requestParameters: RolleControllerFindRollenAvailableForImportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response>;
 
     /**
      * List rollen available for person administration.
@@ -250,8 +338,8 @@ export interface RolleApiInterface {
      * @param {number} [offset] The offset of the paginated list.
      * @param {number} [limit] The requested limit for the page size.
      * @param {string} [searchStr] The name for the role.
-     * @param {Array<string>} [organisationIds] OrganisationIds to filter rollen.
-     * @param {Array<RollenSystemRechtEnum>} [systemrechte] The system right for which the roles should be available. Can only be PERSONEN_VERWALTEN and optionally MPT_ROLLEN_ZUORDNEN.
+     * @param {Array<string>} [organisationIds] Filters the result to roles administered by any of the given organisations.
+     * @param {Array<RollenSystemRechtEnum>} [systemrechte] The system right for which the roles should be available. Can only be PERSONEN_VERWALTEN and optionally any gated Systemrecht (e.g. MPT_ROLLEN_ZUORDNEN, PILOT_1_ROLLEN_ZUORDNEN, ...).
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof RolleApiInterface
@@ -263,6 +351,25 @@ export interface RolleApiInterface {
      * 
      */
     rolleControllerFindRollenAvailableForPersonAdministration(requestParameters: RolleControllerFindRollenAvailableForPersonAdministrationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollenAvailableForPersonAdministration200Response>;
+
+    /**
+     * List all MPT rollen the user is allowed to administer.
+     * @summary 
+     * @param {number} [offset] The offset of the paginated list.
+     * @param {number} [limit] The requested limit for the page size.
+     * @param {string} [searchStr] The name for the role.
+     * @param {Array<string>} [organisationIds] Filters the result to Rollen administered by any of the given organisations.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof RolleApiInterface
+     */
+    rolleControllerFindRollenForMptZuordnungRaw(requestParameters: RolleControllerFindRollenForMptZuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>>;
+
+    /**
+     * List all MPT rollen the user is allowed to administer.
+     * 
+     */
+    rolleControllerFindRollenForMptZuordnung(requestParameters: RolleControllerFindRollenForMptZuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response>;
 
     /**
      * Get Erweiterte Angebote for a rolle.
@@ -332,8 +439,8 @@ export interface RolleApiInterface {
     /**
      * Apply changes to rollen-erweiterung for a given angebot and organisation.
      * @summary 
-     * @param {string} angebotId The spshPersonId of the person.
-     * @param {string} organisationId The spshPersonId of the person.
+     * @param {string} angebotId The angebotId for the rollenerweiterung.
+     * @param {string} organisationId The organisationId for the rollenerweiterung.
      * @param {ApplyRollenerweiterungBodyParams} applyRollenerweiterungBodyParams 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -459,54 +566,6 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
     }
 
     /**
-     * Create a new rollenerweiterung.
-     * 
-     */
-    async rolleControllerCreateRollenerweiterungRaw(requestParameters: RolleControllerCreateRollenerweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RollenerweiterungResponse>> {
-        if (requestParameters.createRollenerweiterungBodyParams === null || requestParameters.createRollenerweiterungBodyParams === undefined) {
-            throw new runtime.RequiredError('createRollenerweiterungBodyParams','Required parameter requestParameters.createRollenerweiterungBodyParams was null or undefined when calling rolleControllerCreateRollenerweiterung.');
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/rolle/erweiterung`,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: CreateRollenerweiterungBodyParamsToJSON(requestParameters.createRollenerweiterungBodyParams),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => RollenerweiterungResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Create a new rollenerweiterung.
-     * 
-     */
-    async rolleControllerCreateRollenerweiterung(requestParameters: RolleControllerCreateRollenerweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RollenerweiterungResponse> {
-        const response = await this.rolleControllerCreateRollenerweiterungRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Delete a role by id.
      * 
      */
@@ -548,6 +607,75 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
      */
     async rolleControllerDeleteRolle(requestParameters: RolleControllerDeleteRolleRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.rolleControllerDeleteRolleRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Find available rollen for personenkontext creation.
+     * 
+     */
+    async rolleControllerFindAvailableRollenForPersonenkontextCreationRaw(requestParameters: RolleControllerFindAvailableRollenForPersonenkontextCreationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollenAvailableForPersonAdministration200Response>> {
+        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
+            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling rolleControllerFindAvailableRollenForPersonenkontextCreation.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.offset !== undefined) {
+            queryParameters['offset'] = requestParameters.offset;
+        }
+
+        if (requestParameters.limit !== undefined) {
+            queryParameters['limit'] = requestParameters.limit;
+        }
+
+        if (requestParameters.organisationId !== undefined) {
+            queryParameters['organisationId'] = requestParameters.organisationId;
+        }
+
+        if (requestParameters.rollenartForPerson !== undefined) {
+            queryParameters['rollenartForPerson'] = requestParameters.rollenartForPerson;
+        }
+
+        if (requestParameters.rolleName !== undefined) {
+            queryParameters['rolleName'] = requestParameters.rolleName;
+        }
+
+        if (requestParameters.systemrecht !== undefined) {
+            queryParameters['systemrecht'] = requestParameters.systemrecht;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/rolle/for-personenkontext-creation`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleControllerFindRollenAvailableForPersonAdministration200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Find available rollen for personenkontext creation.
+     * 
+     */
+    async rolleControllerFindAvailableRollenForPersonenkontextCreation(requestParameters: RolleControllerFindAvailableRollenForPersonenkontextCreationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollenAvailableForPersonAdministration200Response> {
+        const response = await this.rolleControllerFindAvailableRollenForPersonenkontextCreationRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**
@@ -596,10 +724,59 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
     }
 
     /**
+     * Get a single MPT rolle the user is allowed to administer.
+     * 
+     */
+    async rolleControllerFindRolleForMptZuordnungByIdRaw(requestParameters: RolleControllerFindRolleForMptZuordnungByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleWithServiceProvidersResponse>> {
+        if (requestParameters.rolleId === null || requestParameters.rolleId === undefined) {
+            throw new runtime.RequiredError('rolleId','Required parameter requestParameters.rolleId was null or undefined when calling rolleControllerFindRolleForMptZuordnungById.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.organisationId !== undefined) {
+            queryParameters['organisationId'] = requestParameters.organisationId;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/rolle/available-for-mpt-zuordnung/{rolleId}`.replace(`{${"rolleId"}}`, encodeURIComponent(String(requestParameters.rolleId))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleWithServiceProvidersResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Get a single MPT rolle the user is allowed to administer.
+     * 
+     */
+    async rolleControllerFindRolleForMptZuordnungById(requestParameters: RolleControllerFindRolleForMptZuordnungByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleWithServiceProvidersResponse> {
+        const response = await this.rolleControllerFindRolleForMptZuordnungByIdRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * List all rollen.
      * 
      */
-    async rolleControllerFindRollenRaw(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<RolleWithServiceProvidersResponse>>> {
+    async rolleControllerFindRollenRaw(requestParameters: RolleControllerFindRollenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>> {
         const queryParameters: any = {};
 
         if (requestParameters.offset !== undefined) {
@@ -614,20 +791,8 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
             queryParameters['searchStr'] = requestParameters.searchStr;
         }
 
-        if (requestParameters.organisationContextForOperation !== undefined) {
-            queryParameters['organisationContextForOperation'] = requestParameters.organisationContextForOperation;
-        }
-
-        if (requestParameters.organisationenForFilter) {
-            queryParameters['organisationenForFilter'] = requestParameters.organisationenForFilter;
-        }
-
-        if (requestParameters.rolleIds) {
-            queryParameters['rolleIds'] = requestParameters.rolleIds;
-        }
-
-        if (requestParameters.systemrechte) {
-            queryParameters['systemrechte'] = requestParameters.systemrechte;
+        if (requestParameters.organisationIds) {
+            queryParameters['organisationIds'] = requestParameters.organisationIds;
         }
 
         if (requestParameters.rollenarten) {
@@ -664,15 +829,149 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
             query: queryParameters,
         }, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(RolleWithServiceProvidersResponseFromJSON));
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleControllerFindRollen200ResponseFromJSON(jsonValue));
     }
 
     /**
      * List all rollen.
      * 
      */
-    async rolleControllerFindRollen(requestParameters: RolleControllerFindRollenRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<RolleWithServiceProvidersResponse>> {
+    async rolleControllerFindRollen(requestParameters: RolleControllerFindRollenRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response> {
         const response = await this.rolleControllerFindRollenRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * List all rollen that are available for the Rollenerweiterung workflow.
+     * 
+     */
+    async rolleControllerFindRollenAvailableForErweiterungRaw(requestParameters: RolleControllerFindRollenAvailableForErweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>> {
+        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
+            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling rolleControllerFindRollenAvailableForErweiterung.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.offset !== undefined) {
+            queryParameters['offset'] = requestParameters.offset;
+        }
+
+        if (requestParameters.limit !== undefined) {
+            queryParameters['limit'] = requestParameters.limit;
+        }
+
+        if (requestParameters.searchStr !== undefined) {
+            queryParameters['searchStr'] = requestParameters.searchStr;
+        }
+
+        if (requestParameters.rollenarten) {
+            queryParameters['rollenarten'] = requestParameters.rollenarten;
+        }
+
+        if (requestParameters.organisationId !== undefined) {
+            queryParameters['organisationId'] = requestParameters.organisationId;
+        }
+
+        if (requestParameters.systemrechte) {
+            queryParameters['systemrechte'] = requestParameters.systemrechte;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/rolle/available-for-erweiterung`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleControllerFindRollen200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * List all rollen that are available for the Rollenerweiterung workflow.
+     * 
+     */
+    async rolleControllerFindRollenAvailableForErweiterung(requestParameters: RolleControllerFindRollenAvailableForErweiterungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response> {
+        const response = await this.rolleControllerFindRollenAvailableForErweiterungRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * List all rollen that are available for the Personen-Import workflow.
+     * 
+     */
+    async rolleControllerFindRollenAvailableForImportRaw(requestParameters: RolleControllerFindRollenAvailableForImportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>> {
+        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
+            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling rolleControllerFindRollenAvailableForImport.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.offset !== undefined) {
+            queryParameters['offset'] = requestParameters.offset;
+        }
+
+        if (requestParameters.limit !== undefined) {
+            queryParameters['limit'] = requestParameters.limit;
+        }
+
+        if (requestParameters.searchStr !== undefined) {
+            queryParameters['searchStr'] = requestParameters.searchStr;
+        }
+
+        if (requestParameters.rollenarten) {
+            queryParameters['rollenarten'] = requestParameters.rollenarten;
+        }
+
+        if (requestParameters.organisationId !== undefined) {
+            queryParameters['organisationId'] = requestParameters.organisationId;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/rolle/available-for-import`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleControllerFindRollen200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * List all rollen that are available for the Personen-Import workflow.
+     * 
+     */
+    async rolleControllerFindRollenAvailableForImport(requestParameters: RolleControllerFindRollenAvailableForImportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response> {
+        const response = await this.rolleControllerFindRollenAvailableForImportRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -719,7 +1018,7 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
         }
 
         const response = await this.request({
-            path: `/api/rolle/for-person-administration`,
+            path: `/api/rolle/available-for-person-administration`,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
@@ -734,6 +1033,63 @@ export class RolleApi extends runtime.BaseAPI implements RolleApiInterface {
      */
     async rolleControllerFindRollenAvailableForPersonAdministration(requestParameters: RolleControllerFindRollenAvailableForPersonAdministrationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollenAvailableForPersonAdministration200Response> {
         const response = await this.rolleControllerFindRollenAvailableForPersonAdministrationRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * List all MPT rollen the user is allowed to administer.
+     * 
+     */
+    async rolleControllerFindRollenForMptZuordnungRaw(requestParameters: RolleControllerFindRollenForMptZuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RolleControllerFindRollen200Response>> {
+        const queryParameters: any = {};
+
+        if (requestParameters.offset !== undefined) {
+            queryParameters['offset'] = requestParameters.offset;
+        }
+
+        if (requestParameters.limit !== undefined) {
+            queryParameters['limit'] = requestParameters.limit;
+        }
+
+        if (requestParameters.searchStr !== undefined) {
+            queryParameters['searchStr'] = requestParameters.searchStr;
+        }
+
+        if (requestParameters.organisationIds) {
+            queryParameters['organisationIds'] = requestParameters.organisationIds;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/rolle/available-for-mpt-zuordnung`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RolleControllerFindRollen200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * List all MPT rollen the user is allowed to administer.
+     * 
+     */
+    async rolleControllerFindRollenForMptZuordnung(requestParameters: RolleControllerFindRollenForMptZuordnungRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RolleControllerFindRollen200Response> {
+        const response = await this.rolleControllerFindRollenForMptZuordnungRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

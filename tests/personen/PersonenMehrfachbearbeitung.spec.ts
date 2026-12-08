@@ -1,4 +1,5 @@
 import { Download, Page, PlaywrightTestArgs } from '@playwright/test';
+import { OperationContext } from '../../base/api/generated';
 import { RollenArt } from '../../base/api/generated/models/RollenArt';
 import { createKlasse, createSchule } from '../../base/api/organisationApi';
 import {
@@ -20,6 +21,7 @@ import { loginAndNavigateToAdministration } from '../../base/testHelperUtils';
 import { createMany } from '../../base/utils/concurrency';
 import {
   generateDienststellenNr,
+  generateEmailAddress,
   generateKlassenname,
   generateRolleName,
   generateSchulname,
@@ -129,6 +131,7 @@ async function logoutAndFirstLoginWithAnotherUser(
         name: schule1Name,
         dienststellenNr: schule1Kennung,
         schulform: Schulform.Oeffentlich,
+        emailAddress: generateEmailAddress(),
       };
       schuleId = await createSchule(page, schule1Name, schule1Kennung);
 
@@ -143,11 +146,18 @@ async function logoutAndFirstLoginWithAnotherUser(
           name: schule2Name,
           dienststellenNr: schule2Kennung,
           schulform: Schulform.Oeffentlich,
+          emailAddress: generateEmailAddress(),
         };
         schuleId2 = await createSchule(page, schule2Name, schule2Kennung);
 
         const rolleId: string = await getRolleId(page, rolleName);
-        await addOrganisationenToPerson(page, admin.personId, [schuleId, schuleId2], rolleId);
+        await addOrganisationenToPerson(
+          page,
+          admin.personId,
+          [schuleId, schuleId2],
+          rolleId,
+          OperationContext.PersonBearbeiten,
+        );
       }
     });
 

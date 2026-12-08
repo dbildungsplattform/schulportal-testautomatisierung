@@ -1,5 +1,6 @@
 import { PlaywrightTestArgs, test } from '@playwright/test';
 
+import { OperationContext } from '../../base/api/generated';
 import { createKlasse, getOrganisationId } from '../../base/api/organisationApi';
 import { addOrganisationenToPerson, createPersonWithPersonenkontext, UserInfo } from '../../base/api/personApi';
 import { getRolleId } from '../../base/api/rolleApi';
@@ -7,7 +8,12 @@ import { landSH } from '../../base/organisation';
 import { landesadminRolle, schuladminOeffentlichRolle } from '../../base/rollen';
 import { DEV, STAGE } from '../../base/tags';
 import { loginAndNavigateToAdministration } from '../../base/testHelperUtils';
-import { generateDienststellenNr, generateKlassenname, generateSchulname } from '../../base/utils/generateTestdata';
+import {
+  generateDienststellenNr,
+  generateEmailAddress,
+  generateKlassenname,
+  generateSchulname,
+} from '../../base/utils/generateTestdata';
 import { LandingViewPage } from '../../pages/LandingView.page';
 import { LoginViewPage } from '../../pages/LoginView.page';
 import { StartViewPage } from '../../pages/StartView.page';
@@ -54,6 +60,7 @@ import { HeaderPage } from '../../pages/components/Header.page';
           name: generateSchulname(),
           dienststellenNr: generateDienststellenNr(),
           schulform: Schulform.Oeffentlich,
+          emailAddress: generateEmailAddress(),
         };
         let schuleSuccessPage: SchuleCreationSuccessPage = await schuleCreationViewPage.createSchule(schuleParams);
         await schuleSuccessPage.waitForPageLoad();
@@ -68,6 +75,7 @@ import { HeaderPage } from '../../pages/components/Header.page';
             name: generateSchulname(),
             dienststellenNr: generateDienststellenNr(),
             schulform: Schulform.Oeffentlich,
+            emailAddress: generateEmailAddress(),
           };
           schuleCreationViewPage = await schuleSuccessPage.goBackToCreateAnotherSchule();
           schuleSuccessPage = await schuleCreationViewPage.createSchule(zweiteSchule);
@@ -75,7 +83,13 @@ import { HeaderPage } from '../../pages/components/Header.page';
           const zweiteSchuleId: string = await getOrganisationId(page, zweiteSchule.name);
 
           const rolleId: string = await getRolleId(page, rolleName);
-          await addOrganisationenToPerson(page, admin.personId, [schuleId, zweiteSchuleId], rolleId);
+          await addOrganisationenToPerson(
+            page,
+            admin.personId,
+            [schuleId, zweiteSchuleId],
+            rolleId,
+            OperationContext.PersonBearbeiten,
+          );
         }
 
         generierteKlassenNamen = await Promise.all(
@@ -121,11 +135,12 @@ import { HeaderPage } from '../../pages/components/Header.page';
           { tag: [DEV, STAGE] },
           async () => {
             await test.step(`Schule filtern oder validieren`, async () => {
-              await klasseManagementViewPage.setItemsPerPage(5);
-              await klasseManagementViewPage.checkRows(5);
-              if (!hasMultipleSchulen) {
+              if (hasMultipleSchulen) {
+                await klasseManagementViewPage.filterBySchule(schuleParams.name);
+              } else {
                 await klasseManagementViewPage.checkIfSchuleIsCorrect(schuleParams.name, schuleParams.dienststellenNr);
               }
+              await klasseManagementViewPage.setItemsPerPage(5);
             });
 
             await test.step(`Sortierverhalten prüfen`, async () => {

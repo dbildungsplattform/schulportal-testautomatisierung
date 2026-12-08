@@ -1,9 +1,9 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { waitForAPIResponse } from '../../../../base/api/baseApi';
 import { formatDateDMY, generateCurrentDate } from '../../../../base/utils/generateTestdata';
-import { ZuordnungenPage, ZuordnungValidationParams } from './Zuordnungen.page';
-import { PersonManagementViewPage } from '../PersonManagementView.page';
 import { Autocomplete } from '../../../components/Autocomplete';
+import { PersonManagementViewPage } from '../PersonManagementView.page';
+import { ZuordnungenPage, ZuordnungValidationParams } from './Zuordnungen.page';
 
 interface PersonDetailsValidationParams {
   username: string;
@@ -93,7 +93,7 @@ export class PersonDetailsViewPage {
       this.page,
       this.page.getByTestId('personenkontext-create-organisation-select'),
     );
-    await organisationAutocomplete.searchByTitle(organisation, false, 'personenkontext-workflow/**');
+    await organisationAutocomplete.searchByTitle(organisation, false, 'organisationen');
   }
 
   public async selectRolle(rolle: string): Promise<void> {
@@ -326,7 +326,7 @@ export class PersonDetailsViewPage {
     await expect(this.page.getByTestId('person-lock-card').getByTestId('layout-card-headline')).toHaveText(
       'Benutzer sperren',
     );
-    await expect(this.page.getByTestId('person-lock-card').getByRole('combobox', { name: 'Öffnen' })).toHaveValue(
+    await expect(this.page.getByTestId('person-lock-card').getByTestId('schule-select')).toContainText(
       'Land Schleswig-Holstein',
     );
     await expect(this.page.getByTestId('lock-user-info-text')).toHaveText(
@@ -341,6 +341,15 @@ export class PersonDetailsViewPage {
       await expect(befristungInput).toBeHidden();
     }
     await this.page.getByTestId('lock-user-button').click();
+  }
+
+  public async unlockPerson(): Promise<void> {
+    await this.page.getByTestId('open-lock-dialog-button').click();
+    await expect(this.page.getByTestId('lock-user-info-text')).toHaveText(
+      'Ich bestätige, dass ich mit der sperrenden Stelle geklärt habe, dass die Sperre bearbeitet oder aufgehoben werden darf.',
+    );
+    await this.page.getByTestId('lock-user-button').click();
+    await this.checkPersonLock({ locked: false });
   }
 
   public async deletePerson(options?: { clearFilter?: boolean }): Promise<PersonManagementViewPage> {
@@ -420,7 +429,7 @@ export class PersonDetailsViewPage {
   }
 
   public async checkZuordnungExists(params: ZuordnungValidationParams): Promise<void> {
-    await this.zuordnungSection.checkZuordnungExists(params);
+    await this.zuordnungSection.assertZuordnungExists(params);
   }
 
   public async checkPendingText(): Promise<void> {
@@ -471,6 +480,6 @@ export class PersonDetailsViewPage {
   public async assertUnbefristetIsDisabled(): Promise<void> {
     await expect(this.radioButtonBefristungSchuljahresende).toBeVisible();
     await expect(this.radioButtonUnbefristet).toBeVisible();
-    await expect(this.radioButtonUnbefristet).toBeDisabled();
+    await expect(this.radioButtonUnbefristet.getByLabel('Unbefristet')).toBeDisabled();
   }
 }

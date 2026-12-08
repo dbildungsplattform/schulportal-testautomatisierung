@@ -17,11 +17,11 @@ import { Class2FAApi } from './generated';
 import { DbiamPersonenuebersichtApi } from './generated/apis/DbiamPersonenuebersichtApi';
 import {
   PersonControllerDeletePersonByIdRequest,
+  PersonControllerFindPersonsRequest,
   PersonControllerLockPersonRequest,
   PersonControllerResetUEMPasswordByPersonIdRequest,
   PersonenApi,
 } from './generated/apis/PersonenApi';
-import { PersonenFrontendApi, PersonFrontendControllerFindPersonsRequest } from './generated/apis/PersonenFrontendApi';
 import {
   DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest,
   PersonenkontextApi,
@@ -32,9 +32,10 @@ import {
   DBiamPersonResponse,
   DbiamUpdatePersonenkontexteBodyParams,
   LockUserBodyParams,
+  OperationContext,
+  PersonControllerFindPersons200Response,
   PersonendatensatzResponse,
   PersonenkontexteUpdateResponse,
-  PersonFrontendControllerFindPersons200Response,
   PersonLockResponse,
   RollenArt,
   RollenMerkmal,
@@ -62,10 +63,6 @@ export function constructPersonenkontextApi(page: Page): PersonenkontextApi {
 
 export function constructPersonenApi(page: Page): PersonenApi {
   return constructApi(page, PersonenApi);
-}
-
-export function constructPersonenFrontendApi(page: Page): PersonenFrontendApi {
-  return constructApi(page, PersonenFrontendApi);
 }
 
 export function construct2FAApi(page: Page): Class2FAApi {
@@ -101,6 +98,7 @@ async function commitPersonenkontexteWithRetry(
     personenuebersicht: DBiamPersonenuebersichtResponse,
   ) => DbiamUpdatePersonenkontexteBodyParams['personenkontexte'] | null,
   validate?: (result: PersonenkontexteUpdateResponse) => void,
+  operationContext?: OperationContext,
 ): Promise<void> {
   const personenuebersichtApi: DbiamPersonenuebersichtApi = constructPersonenuebersichtApi(page);
   const personenkontextApi: PersonenkontextApi = constructPersonenkontextApi(page);
@@ -120,6 +118,7 @@ async function commitPersonenkontexteWithRetry(
       lastModified: personenuebersicht.lastModifiedZuordnungen ?? undefined,
       count: personenuebersicht.zuordnungen.length,
       personenkontexte,
+      operationContext: operationContext ?? OperationContext.PersonAnlegen,
     };
 
     try {
@@ -293,6 +292,7 @@ interface CreateRolleAndPersonWithPersonenkontextParams {
   rollenMerkmalNamen?: Set<RollenMerkmal>;
   systemrechte?: Set<RollenSystemRechtEnum>;
 }
+
 export async function createRolleAndPersonWithPersonenkontext(
   page: Page,
   params: CreateRolleAndPersonWithPersonenkontextParams,
@@ -347,7 +347,7 @@ export async function createRolleAndPersonWithPersonenkontext(
 
 export async function removeAllPersonenkontexte(page: Page, personId: string): Promise<void> {
   try {
-    await commitPersonenkontexteWithRetry(page, personId, () => []);
+    await commitPersonenkontexteWithRetry(page, personId, () => [], undefined, OperationContext.PersonBearbeiten);
   } catch (error) {
     console.error('[ERROR] removeAllPersonenkontexte failed:', error);
     throw error;
@@ -385,6 +385,7 @@ export async function addOrganisationenToPerson(
   personId: string,
   organisationIds: string[],
   rolleId: string,
+  operationContext?: OperationContext,
 ): Promise<void> {
   try {
     await commitPersonenkontexteWithRetry(
@@ -403,6 +404,7 @@ export async function addOrganisationenToPerson(
       (result) => {
         expect(result.dBiamPersonenkontextResponses.length).toBe(organisationIds.length);
       },
+      operationContext,
     );
   } catch (error) {
     console.error('[ERROR] addOrganisationenToPerson failed:', error);
@@ -427,17 +429,17 @@ export async function deletePerson(page: Page, personId: string): Promise<void> 
 
 export async function getPersonId(page: Page, searchString: string): Promise<string> {
   try {
-    const requestParameters: PersonFrontendControllerFindPersonsRequest = {
+    const requestParameters: PersonControllerFindPersonsRequest = {
       suchFilter: searchString,
       limit: 1,
     };
 
-    const personenFrontendApi: PersonenFrontendApi = constructPersonenFrontendApi(page);
-    const response: ApiResponse<PersonFrontendControllerFindPersons200Response> =
-      await personenFrontendApi.personFrontendControllerFindPersonsRaw(requestParameters);
+    const personenApi: PersonenApi = constructPersonenApi(page);
+    const response: ApiResponse<PersonControllerFindPersons200Response> =
+      await personenApi.personControllerFindPersonsRaw(requestParameters);
     expect(response.raw.status).toBe(200);
 
-    const fetchedPersonen: PersonFrontendControllerFindPersons200Response = await response.value();
+    const fetchedPersonen: PersonControllerFindPersons200Response = await response.value();
     return fetchedPersonen.items[0].person.id;
   } catch (error) {
     console.error('[ERROR] getPersonId failed:', error);
@@ -463,7 +465,7 @@ export async function createTeacherAndLogin(page: Page): Promise<UserInfo> {
 }
 
 /**
- * Sets the Inbetriebnahme-Passwort (device password) for a person in LDAP.
+ * Sets the Inbetriebnahme-Passwort (device password) for a person.
  * @param page
  * @param personId
  */
@@ -494,16 +496,21 @@ export async function setTimeLimitPersonenkontext(
   timeLimit: Date,
 ): Promise<void> {
   try {
-    await commitPersonenkontexteWithRetry(page, personId, (personenuebersicht) =>
-      personenuebersicht.zuordnungen.map((zuordnung) => ({
-        personId,
-        organisationId: zuordnung.sskId,
-        rolleId: zuordnung.rolleId,
-        befristung:
-          zuordnung.sskId === organisationId && zuordnung.rolleId === rolleId
-            ? timeLimit
-            : (zuordnung.befristung ?? undefined),
-      })),
+    await commitPersonenkontexteWithRetry(
+      page,
+      personId,
+      (personenuebersicht) =>
+        personenuebersicht.zuordnungen.map((zuordnung) => ({
+          personId,
+          organisationId: zuordnung.sskId,
+          rolleId: zuordnung.rolleId,
+          befristung:
+            zuordnung.sskId === organisationId && zuordnung.rolleId === rolleId
+              ? timeLimit
+              : (zuordnung.befristung ?? undefined),
+        })),
+      undefined,
+      OperationContext.PersonBearbeiten,
     );
   } catch (error) {
     console.error('[ERROR] setTimeLimitPersonenkontext failed:', error);

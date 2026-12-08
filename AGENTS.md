@@ -20,7 +20,7 @@ These rules override everything else in every response and context.
 
 | #   | Constraint                                                                                                                                                                                                                                                                             |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Language:** All code, comments, variable names, and responses are in **English**. Exception: official German administrative domain terms (e.g. `Personenkontext`, `Schulstrukturknoten`, `Befristung`, `Zuordnung`, `Rolle`). Never translate domain terms.                          |
+| 1   | **Language:** All code, comments, variable names, and responses are in **English**. Exception: official German administrative domain terms (e.g. `Personenkontext`, `Schulstrukturknoten`, `Befristung`, `Zuordnung`, `Rolle`). Never translate domain terms. Jira ticket content may be written in German.                          |
 | 2   | **No context-free changes:** Never modify code without first reading the target file and its surrounding context. Never edit based on a path or symbol name alone.                                                                                                                     |
 | 3   | **No terminal edits:** Never use shell commands to edit files. Use file write/edit tools only.                                                                                                                                                                                         |
 | 4   | **No hallucinated tools:** Only use build commands, scripts, and npm run targets documented in this project. Never invent commands.                                                                                                                                                    |
@@ -61,6 +61,14 @@ This repository also provides editor-invoked helpers under `.github/skills/` (e.
 ## Jira Integration
 
 Whenever a prompt references a ticket matching `SPSH-\d+`, **MUST** immediately call the Jira MCP tool (`jira_get_issue` or `jira_search`) to fetch current ticket data before responding. Never answer from memory or context alone.
+
+### Ordinary ticket lookup
+
+For requests such as "get the content of SPSH-XXXX", "what does SPSH-XXXX say", or "show me SPSH-XXXX":
+- Use `jira_get_issue` with the fields necessary to answer the request.
+- If the response is readable inline, present it directly.
+- Do **not** run shell commands (`jq`, `python3`, `node`, etc.) to reformat or re-parse MCP output.
+- Do **not** fetch Xray test steps unless the user explicitly asks for all/complete/every test step.
 
 ### Fetching complete Xray test steps
 

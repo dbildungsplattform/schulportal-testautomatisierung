@@ -4,10 +4,16 @@ export const systemrechtLabel: Record<RollenSystemRechtEnum, string> = {
   IMPORT_DURCHFUEHREN: 'Darf Import durchführen',
   ROLLEN_VERWALTEN: 'Darf Rollen verwalten',
   MPT_ROLLEN_ZUORDNEN: 'Darf Rollen für multiprofessionelle Teams zuordnen',
+  PILOT_1_ROLLEN_ZUORDNEN: 'Darf Pilot-1-Rollen zuordnen',
+  PILOT_2_ROLLEN_ZUORDNEN: 'Darf Pilot-2-Rollen zuordnen',
+  PILOT_3_ROLLEN_ZUORDNEN: 'Darf Pilot-3-Rollen zuordnen',
+  PILOT_4_ROLLEN_ZUORDNEN: 'Darf Pilot-4-Rollen zuordnen',
+  PILOT_5_ROLLEN_ZUORDNEN: 'Darf Pilot-5-Rollen zuordnen',
   PERSONEN_SOFORT_LOESCHEN: 'Darf Benutzer sofort löschen',
   PERSONEN_VERWALTEN: 'Darf Benutzer verwalten',
   SCHULEN_VERWALTEN: 'Darf Schulen verwalten',
   KLASSEN_VERWALTEN: 'Darf Klassen verwalten',
+  BEHOERDEN_VERWALTEN: 'Darf Behörden verwalten',
   SCHULTRAEGER_VERWALTEN: 'Darf Schulträger verwalten',
   PERSON_SYNCHRONISIEREN: 'Darf Benutzer synchronisieren',
   PERSONEN_ANLEGEN: 'Darf Benutzer anlegen',
@@ -21,5 +27,5 @@ export const systemrechtLabel: Record<RollenSystemRechtEnum, string> = {
   ANGEBOTE_EINGESCHRAENKT_VERWALTEN: 'Darf Angebote eingeschränkt verwalten',
   SCHULISCHE_VIDIS_ANGEBOTE_ABRUFEN: 'Darf schulische VIDIS-Angebote abrufen',
   CRON_DURCHFUEHREN: '', // no label in UI
-  PERSONEN_LESEN: '', // no label in UI
+  PERSONEN_LESEN: '', // no label in UI,
 };

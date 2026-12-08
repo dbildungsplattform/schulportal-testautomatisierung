@@ -87,18 +87,140 @@
         "tags": ["auth"]
       }
     },
-    "/keycloakinternal/externaldata": {
+    "/v2/keycloakinternal/externaldata": {
       "post": {
-        "operationId": "KeycloakInternalController_getExternalData",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Returns external Data about the requested user.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserExternalDataResponse" } } }
+        "operationId": "KeycloakInternalController_getExternalDataV2_v2",
+        "parameters": [
+          {
+            "name": "api-key",
+            "in": "header",
+            "description": "Internal API key for server-to-server communication",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UserExternalDataV2BodyParams" } }
           }
         },
-        "summary": "External Data about requested in user.",
+        "responses": {
+          "200": {
+            "description": "Returns external Data about the requested user for the given Angebot.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UserExternalDataV2Response" } }
+            }
+          }
+        },
+        "summary": "External Data about the requested user, scoped to a single Angebot.",
         "tags": ["Keycloakinternal"]
+      }
+    },
+    "/api/personen": {
+      "get": {
+        "operationId": "PersonController_findPersons",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          { "name": "username", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
+          {
+            "name": "familienname",
+            "required": false,
+            "in": "query",
+            "schema": { "nullable": true, "type": "string" }
+          },
+          { "name": "vorname", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
+          {
+            "name": "sichtfreigabe",
+            "required": false,
+            "in": "query",
+            "schema": { "nullable": true, "default": "nein", "type": "string", "enum": ["ja", "nein"] }
+          },
+          {
+            "name": "organisationIDs",
+            "required": false,
+            "in": "query",
+            "description": "List of Organisation ID used to filter for Persons.",
+            "schema": { "type": "array", "items": { "type": "string" } }
+          },
+          {
+            "name": "rolleIDs",
+            "required": false,
+            "in": "query",
+            "description": "List of Role ID used to filter for Persons.",
+            "schema": { "type": "array", "items": { "type": "string" } }
+          },
+          {
+            "name": "sperrgruende",
+            "required": false,
+            "in": "query",
+            "description": "Filter persons with at least one of these lock reasons. Omit or pass an empty array to include all persons. Combined with other filters using AND.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PersonLockOccasion" } }
+          },
+          {
+            "name": "suchFilter",
+            "required": false,
+            "in": "query",
+            "description": "Search filter used to filter for Persons. It could be the vorname, familienname, username or the personalnummer.",
+            "schema": { "nullable": true, "type": "string" }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Order to sort by.",
+            "schema": { "$ref": "#/components/schemas/ScopeOrder" }
+          },
+          {
+            "name": "sortField",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by.",
+            "schema": { "$ref": "#/components/schemas/SortFieldPerson" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persons were successfully returned. WARNING: This endpoint returns all persons as default when no paging parameters were set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/RawPagedResponse" },
+                    {
+                      "required": ["items"],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/PersonendatensatzResponse" }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get persons." },
+          "403": { "description": "Insufficient permissions to get persons." },
+          "404": { "description": "Insufficient permissions to get persons." },
+          "500": { "description": "Internal server error while getting all persons." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "tags": ["personen"]
       }
     },
     "/api/personen/landesbediensteter": {
@@ -454,104 +576,6 @@
         "tags": ["personen"]
       }
     },
-    "/api/personen-frontend": {
-      "get": {
-        "operationId": "PersonFrontendController_findPersons",
-        "parameters": [
-          {
-            "name": "offset",
-            "required": false,
-            "in": "query",
-            "description": "The offset of the paginated list.",
-            "schema": { "type": "number" }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "The requested limit for the page size.",
-            "schema": { "type": "number" }
-          },
-          { "name": "username", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
-          {
-            "name": "familienname",
-            "required": false,
-            "in": "query",
-            "schema": { "nullable": true, "type": "string" }
-          },
-          { "name": "vorname", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
-          {
-            "name": "sichtfreigabe",
-            "required": false,
-            "in": "query",
-            "schema": { "nullable": true, "default": "nein", "type": "string", "enum": ["ja", "nein"] }
-          },
-          {
-            "name": "organisationIDs",
-            "required": false,
-            "in": "query",
-            "description": "List of Organisation ID used to filter for Persons.",
-            "schema": { "type": "array", "items": { "type": "string" } }
-          },
-          {
-            "name": "rolleIDs",
-            "required": false,
-            "in": "query",
-            "description": "List of Role ID used to filter for Persons.",
-            "schema": { "type": "array", "items": { "type": "string" } }
-          },
-          {
-            "name": "suchFilter",
-            "required": false,
-            "in": "query",
-            "description": "Search filter used to filter for Persons. It could be the vorname, familienname, username or the personalnummer.",
-            "schema": { "nullable": true, "type": "string" }
-          },
-          {
-            "name": "sortOrder",
-            "required": false,
-            "in": "query",
-            "description": "Order to sort by.",
-            "schema": { "$ref": "#/components/schemas/ScopeOrder" }
-          },
-          {
-            "name": "sortField",
-            "required": false,
-            "in": "query",
-            "description": "Field to sort by.",
-            "schema": { "$ref": "#/components/schemas/SortFieldPerson" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The persons were successfully returned. WARNING: This endpoint returns all persons as default when no paging parameters were set.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    { "$ref": "#/components/schemas/RawPagedResponse" },
-                    {
-                      "required": ["items"],
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": { "$ref": "#/components/schemas/PersonendatensatzResponse" }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": { "description": "Not authorized to get persons." },
-          "403": { "description": "Insufficient permissions to get persons." },
-          "500": { "description": "Internal server error while getting all persons." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "tags": ["personen-frontend"]
-      }
-    },
     "/api/dbiam/personenuebersicht": {
       "post": {
         "operationId": "DBiamPersonenuebersichtController_findPersonenuebersichten",
@@ -707,13 +731,6 @@
             "required": false,
             "in": "query",
             "description": "Liefert die Kind-Organisationen, die den angegebenen IDs zugehörig sind.",
-            "schema": { "type": "array", "items": { "type": "string" } }
-          },
-          {
-            "name": "organisationIds",
-            "required": false,
-            "in": "query",
-            "description": "Liefert Organisationen mit den angegebenen IDs, selbst wenn andere Filterkriterien nicht zutreffen (ODER-verknüpft mit anderen Kriterien).",
             "schema": { "type": "array", "items": { "type": "string" } }
           },
           {
@@ -910,6 +927,33 @@
         "tags": ["organisationen"]
       }
     },
+    "/api/organisationen/by-ids": {
+      "post": {
+        "operationId": "OrganisationController_findOrganisationsByIds",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OrganisationsByIdsBodyParams" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The permitted organizations with the given ids were successfully returned.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/OrganisationResponse" } }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get organizations." },
+          "403": { "description": "Insufficient permissions to get organizations." },
+          "500": { "description": "Internal server error while getting organizations." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "tags": ["organisationen"]
+      }
+    },
     "/api/organisationen/{organisationId}/administriert": {
       "get": {
         "operationId": "OrganisationController_getAdministrierteOrganisationen",
@@ -1028,6 +1072,83 @@
         "tags": ["organisationen"]
       }
     },
+    "/api/organisationen/{organisationId}/beziehungen": {
+      "get": {
+        "description": "Get all relationships of an organisation",
+        "operationId": "OrganisationController_getOrganisationsbeziehungen",
+        "parameters": [
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "path",
+            "description": "The id of an organization",
+            "schema": { "nullable": false, "type": "string" }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchString",
+            "required": false,
+            "in": "query",
+            "description": "Search string used to filter the organisation relationships by name or Dienststellennummer of the other organisation.",
+            "schema": { "nullable": true, "type": "string" }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Order to sort by.",
+            "schema": { "nullable": true, "type": "string", "enum": ["asc", "desc"] }
+          },
+          {
+            "name": "sortField",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by.",
+            "schema": { "$ref": "#/components/schemas/SortFieldOrganisationsbeziehung" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organisation relationships were successfully returned.",
+            "headers": {
+              "X-Paging-Offset": {
+                "description": "The offset of the first item from the list. List starts with index 0."
+              },
+              "X-Paging-Limit": { "description": "The maximum amount of items returned in one request." },
+              "X-Paging-Total": { "description": "The total amount of items in the list." },
+              "X-Paging-pageTotal": { "description": "The total amount of items in the paginated list." }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/OrganisationsbeziehungWithOrganisationenResponse" }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get organisation relationships." },
+          "404": { "description": "The organisation does not exist." },
+          "500": { "description": "Internal server error while getting the organisation relationships." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["organisationen"]
+      }
+    },
     "/api/organisationen/{organisationId}/name": {
       "patch": {
         "operationId": "OrganisationController_updateOrganisationName",
@@ -1112,6 +1233,65 @@
         "tags": ["organisationen"]
       }
     },
+    "/api/organisationen/beziehungen": {
+      "post": {
+        "description": "Create a relationship between two organisations.",
+        "operationId": "OrganisationController_createOrganisationsbeziehung",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateOrganisationsbeziehungBodyParams" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The organisation relationship was created successfully.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrganisationsbeziehungResponse" } }
+            }
+          },
+          "400": {
+            "description": "The input was not valid.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DbiamOrganisationError" } } }
+          },
+          "401": { "description": "Not authorized to manage the source organisation or target organisation." },
+          "404": { "description": "The source organisation or target organisation does not exist." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["organisationen"]
+      }
+    },
+    "/api/organisationen/beziehungen/{organisationsbeziehungId}": {
+      "delete": {
+        "description": "Delete an organisation relationship by id.",
+        "operationId": "OrganisationController_deleteOrganisationsbeziehung",
+        "parameters": [
+          {
+            "name": "organisationsbeziehungId",
+            "required": true,
+            "in": "path",
+            "description": "ID der Organisationsbeziehung.",
+            "schema": { "format": "uuid", "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The organisation relationship was deleted successfully." },
+          "400": {
+            "description": "The input was not valid.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DbiamOrganisationError" } } }
+          },
+          "401": { "description": "Not authorized to manage the source organisation or target organisation." },
+          "404": {
+            "description": "The organisation relationship, source organisation or target organisation does not exist."
+          }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["organisationen"]
+      }
+    },
     "/api/rolle": {
       "get": {
         "description": "List all rollen.",
@@ -1139,25 +1319,32 @@
             "schema": { "type": "string" }
           },
           {
-            "name": "organisationId",
+            "name": "organisationIds",
             "required": false,
             "in": "query",
-            "description": "The id of the organisation where the role should be available.",
-            "schema": { "type": "string" }
-          },
-          {
-            "name": "systemrecht",
-            "required": false,
-            "in": "query",
-            "description": "The system right for which the roles should be available. Can only be ROLLEN_VERWALTEN, ROLLEN_ERWEITERN or IMPORT_DURCHFUEHREN.",
-            "schema": { "$ref": "#/components/schemas/RollenSystemRechtEnum" }
+            "description": "Filters the result to Rollen administered by any of the given organisations.",
+            "schema": { "type": "array", "items": { "type": "string" } }
           },
           {
             "name": "rollenarten",
             "required": false,
             "in": "query",
-            "description": "Filter roles by their role types.",
+            "description": "Filter roles by rollenart.",
             "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } }
+          },
+          {
+            "name": "merkmale",
+            "required": false,
+            "in": "query",
+            "description": "Filter roles by merkmal.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenMerkmal" } }
+          },
+          {
+            "name": "serviceProviderIds",
+            "required": false,
+            "in": "query",
+            "description": "Filter roles by service provider ids.",
+            "schema": { "type": "array", "items": { "type": "string" } }
           }
         ],
         "responses": {
@@ -1216,6 +1403,322 @@
         "tags": ["rolle"]
       }
     },
+    "/api/rolle/available-for-erweiterung": {
+      "get": {
+        "description": "List all rollen that are available for the Rollenerweiterung workflow.",
+        "operationId": "RolleController_findRollenAvailableForErweiterung",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "The name for the role.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "rollenarten",
+            "required": false,
+            "in": "query",
+            "description": "Filter roles by rollenart.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } }
+          },
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "query",
+            "description": "The organisation the Rollenerweiterung is performed for.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "systemrechte",
+            "required": false,
+            "in": "query",
+            "description": "Systemrechte the requesting user's permissions are evaluated against. Including gated rights additionally returns roles carrying the paired gated Merkmale. Can only be ROLLEN_ERWEITERN and optionally any gated right. Defaults to ROLLEN_ERWEITERN.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenSystemRechtEnum" } }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollen were successfully returned",
+            "headers": {
+              "X-Paging-Offset": {
+                "description": "The offset of the first item from the list. List starts with index 0."
+              },
+              "X-Paging-Limit": { "description": "The maximum amount of items returned in one request." },
+              "X-Paging-Total": { "description": "The total amount of items in the list." },
+              "X-Paging-pageTotal": { "description": "The total amount of items in the paginated list." }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/RolleWithServiceProvidersResponse" }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get rollen." },
+          "403": { "description": "Insufficient permissions to get rollen." },
+          "500": { "description": "Internal server error while getting rollen." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/available-for-import": {
+      "get": {
+        "description": "List all rollen that are available for the Personen-Import workflow.",
+        "operationId": "RolleController_findRollenAvailableForImport",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "The name for the role.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "rollenarten",
+            "required": false,
+            "in": "query",
+            "description": "Filter roles by rollenart.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } }
+          },
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "query",
+            "description": "The organisation the import is performed for.",
+            "schema": { "nullable": false, "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollen were successfully returned",
+            "headers": {
+              "X-Paging-Offset": {
+                "description": "The offset of the first item from the list. List starts with index 0."
+              },
+              "X-Paging-Limit": { "description": "The maximum amount of items returned in one request." },
+              "X-Paging-Total": { "description": "The total amount of items in the list." },
+              "X-Paging-pageTotal": { "description": "The total amount of items in the paginated list." }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/RolleWithServiceProvidersResponse" }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get rollen." },
+          "403": { "description": "Insufficient permissions to get rollen." },
+          "500": { "description": "Internal server error while getting rollen." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/available-for-mpt-zuordnung": {
+      "get": {
+        "description": "List all MPT rollen the user is allowed to administer.",
+        "operationId": "RolleController_findRollenForMptZuordnung",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "The name for the role.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "organisationIds",
+            "required": false,
+            "in": "query",
+            "description": "Filters the result to Rollen administered by any of the given organisations.",
+            "schema": { "type": "array", "items": { "type": "string" } }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollen were successfully returned",
+            "headers": {
+              "X-Paging-Offset": {
+                "description": "The offset of the first item from the list. List starts with index 0."
+              },
+              "X-Paging-Limit": { "description": "The maximum amount of items returned in one request." },
+              "X-Paging-Total": { "description": "The total amount of items in the list." },
+              "X-Paging-pageTotal": { "description": "The total amount of items in the paginated list." }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/RolleWithServiceProvidersResponse" }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get rollen." },
+          "403": { "description": "Insufficient permissions to get rollen." },
+          "500": { "description": "Internal server error while getting rollen." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/available-for-mpt-zuordnung/{rolleId}": {
+      "get": {
+        "description": "Get a single MPT rolle the user is allowed to administer.",
+        "operationId": "RolleController_findRolleForMptZuordnungById",
+        "parameters": [
+          {
+            "name": "rolleId",
+            "required": true,
+            "in": "path",
+            "description": "The id for the rolle.",
+            "schema": { "nullable": false, "type": "string" }
+          },
+          {
+            "name": "organisationId",
+            "required": false,
+            "in": "query",
+            "description": "Restricts the rolle to the given organisation and its children.",
+            "schema": { "nullable": true, "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rolle was successfully returned.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RolleWithServiceProvidersResponse" } }
+            }
+          },
+          "401": { "description": "Not authorized to get rolle." },
+          "403": { "description": "Insufficient permissions to get rolle." },
+          "404": { "description": "The rolle does not exist or is not available for MPT zuordnung." },
+          "500": { "description": "Internal server error while getting rolle." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/available-for-person-administration": {
+      "get": {
+        "description": "List rollen available for person administration.",
+        "operationId": "RolleController_findRollenAvailableForPersonAdministration",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "The name for the role.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "organisationIds",
+            "required": false,
+            "in": "query",
+            "description": "Filters the result to roles administered by any of the given organisations.",
+            "schema": { "type": "array", "items": { "type": "string" } }
+          },
+          {
+            "name": "systemrechte",
+            "required": false,
+            "in": "query",
+            "description": "The system right for which the roles should be available. Can only be PERSONEN_VERWALTEN and optionally any gated Systemrecht (e.g. MPT_ROLLEN_ZUORDNEN, PILOT_1_ROLLEN_ZUORDNEN, ...).",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenSystemRechtEnum" } }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollen were successfully returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/RawPagedResponse" },
+                    {
+                      "required": ["items"],
+                      "properties": {
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/RolleResponse" } }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get available rollen for person administration." },
+          "403": { "description": "Insufficient permissions to get available rollen for person administration." },
+          "500": { "description": "Internal server error while getting available rollen for person administration." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
     "/api/rolle/systemrechte": {
       "get": {
         "description": "Get all systemrechte for rollen.",
@@ -1231,6 +1734,82 @@
             }
           },
           "500": { "description": "Internal server error" }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/for-personenkontext-creation": {
+      "get": {
+        "description": "Find available rollen for personenkontext creation.",
+        "operationId": "RolleController_findAvailableRollenForPersonenkontextCreation",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "query",
+            "description": "The organisationId for which the available rollen should be found",
+            "schema": { "nullable": false, "type": "string" }
+          },
+          {
+            "name": "rollenartForPerson",
+            "required": false,
+            "in": "query",
+            "description": "The rollenart of the person for whom the available rollen should be found",
+            "schema": { "$ref": "#/components/schemas/RollenArt" }
+          },
+          {
+            "name": "rolleName",
+            "required": false,
+            "in": "query",
+            "description": "The rolleName for which the available rollen should be found",
+            "schema": { "nullable": true, "type": "string" }
+          },
+          {
+            "name": "systemrecht",
+            "required": false,
+            "in": "query",
+            "description": "The systemrecht for which the available rollen should be found",
+            "schema": { "$ref": "#/components/schemas/RollenSystemRechtEnum" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollen were successfully returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/RawPagedResponse" },
+                    {
+                      "required": ["items"],
+                      "properties": {
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/RolleResponse" } }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get available rollen for personenkontext creation." },
+          "403": { "description": "Insufficient permissions to get available rollen for personenkontext creation." },
+          "500": { "description": "Internal server error while getting available rollen for personenkontext creation." }
         },
         "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
         "summary": "",
@@ -1354,31 +1933,82 @@
         "tags": ["rolle"]
       }
     },
-    "/api/rolle/erweiterung": {
+    "/api/rolle/{rolleId}/angebote-via-rollenerweiterungen": {
+      "get": {
+        "description": "Get Erweiterte Angebote for a rolle.",
+        "operationId": "RolleController_findRollenerweiterungenForRolleAndOrga",
+        "parameters": [
+          {
+            "name": "rolleId",
+            "required": true,
+            "in": "path",
+            "description": "The id for the rolle.",
+            "schema": { "nullable": false, "type": "string" }
+          },
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "query",
+            "description": "The id of the organisation where the role should be available.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Erweiterten Angebote were successfully returned.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderResponse" } }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get RollenErweiterungen." },
+          "403": { "description": "Insufficient permission to get RollenErweiterungen." },
+          "500": { "description": "Internal server error while getting RollenErweiterungen." }
+        },
+        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
+        "summary": "",
+        "tags": ["rolle"]
+      }
+    },
+    "/api/rolle/{rolleId}/organisation/{organisationId}/apply": {
       "post": {
-        "description": "Create a new rollenerweiterung.",
-        "operationId": "RolleController_createRollenerweiterung",
-        "parameters": [],
+        "description": "Apply Erweiterte Angebote changes for a rolle.",
+        "operationId": "RolleController_applyRollenerweiterungChangesForRolle",
+        "parameters": [
+          {
+            "name": "rolleId",
+            "required": true,
+            "in": "path",
+            "description": "The rolleId of the rolle.",
+            "schema": { "nullable": false, "type": "string" }
+          },
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "path",
+            "description": "The organisationId of the organisation.",
+            "schema": { "nullable": false, "type": "string" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/CreateRollenerweiterungBodyParams" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApplyRollenerweiterungChangesBodyParams" } }
           }
         },
         "responses": {
-          "201": {
-            "description": "The rollenerweiterung was successfully created.",
+          "200": {
+            "description": "The Erweiterten Angebote were successfully updated.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/RollenerweiterungResponse" } }
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderResponse" } }
+              }
             }
           },
-          "400": {
-            "description": "The input was not valid.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DbiamRolleError" } } }
-          },
-          "401": { "description": "Not authorized to create the rollenerweiterung." },
-          "403": { "description": "Insufficient permissions to create the rollenerweiterung." },
-          "500": { "description": "Internal server error while creating the rollenerweiterung." }
+          "401": { "description": "Not authorized to update RollenErweiterungen." },
+          "403": { "description": "Insufficient permission to update RollenErweiterungen." },
+          "500": { "description": "Internal server error while updating RollenErweiterungen." }
         },
         "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
         "summary": "",
@@ -1394,14 +2024,14 @@
             "name": "angebotId",
             "required": true,
             "in": "path",
-            "description": "The spshPersonId of the person.",
+            "description": "The angebotId for the rollenerweiterung.",
             "schema": { "nullable": false, "type": "string" }
           },
           {
             "name": "organisationId",
             "required": true,
             "in": "path",
-            "description": "The spshPersonId of the person.",
+            "description": "The organisationId for the rollenerweiterung.",
             "schema": { "nullable": false, "type": "string" }
           }
         ],
@@ -1448,7 +2078,7 @@
             "required": true,
             "in": "query",
             "description": "The rollenart of the rolle for which the service provider should be found",
-            "schema": { "nullable": false, "allOf": [{ "$ref": "#/components/schemas/RollenArt" }] }
+            "schema": { "$ref": "#/components/schemas/RollenArt" }
           }
         ],
         "responses": {
@@ -1472,15 +2102,71 @@
     },
     "/api/provider": {
       "get": {
-        "description": "Get service-providers available for logged-in user.",
+        "description": "Get service-providers.",
         "operationId": "ProviderController_getAvailableServiceProviders",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "The name for the angebot.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "organisationId",
+            "required": false,
+            "in": "query",
+            "description": "The id of the organisation where the angebot should be available.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "systemrechte",
+            "required": false,
+            "in": "query",
+            "description": "The system right for which the roles should be available. Can only be ROLLEN_VERWALTEN, ROLLEN_ERWEITERN or both or IMPORT_DURCHFUEHREN.",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenSystemRechtEnum" } }
+          },
+          {
+            "name": "rollenArten",
+            "required": false,
+            "in": "query",
+            "description": "The rollenart of the rolle for which the service provider should be found",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The service-providers were successfully returned.",
             "content": {
               "application/json": {
-                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderResponse" } }
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/RawPagedResponse" },
+                    {
+                      "required": ["items"],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/ServiceProviderResponse" }
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             }
           },
@@ -1573,11 +2259,18 @@
             "schema": { "type": "number" }
           },
           {
-            "name": "organisationId",
+            "name": "organisationIds",
             "required": false,
             "in": "query",
-            "description": "The id of the organisation",
-            "schema": { "nullable": true, "type": "string" }
+            "description": "The ids of the organisations where the rollenerweiterung should be available.",
+            "schema": { "type": "array", "items": { "type": "string" } }
+          },
+          {
+            "name": "rolleIds",
+            "required": false,
+            "in": "query",
+            "description": "The ids of the rollen where the rollenerweiterung should be available.",
+            "schema": { "type": "array", "items": { "type": "string" } }
           }
         ],
         "responses": {
@@ -1629,7 +2322,14 @@
             "in": "query",
             "description": "The requested limit for the page size.",
             "schema": { "type": "number" }
-          }
+          },
+          {
+            "name": "kategorien",
+            "required": false,
+            "in": "query",
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderKategorie" } }
+          },
+          { "name": "searchFilter", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } }
         ],
         "responses": {
           "200": {
@@ -1644,7 +2344,7 @@
                       "properties": {
                         "items": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/ManageableServiceProviderListEntryResponse" }
+                          "items": { "$ref": "#/components/schemas/ManageableServiceProviderSimpleListEntryResponse" }
                         }
                       }
                     }
@@ -1656,6 +2356,64 @@
           "401": { "description": "Not authorized to get available service providers." },
           "403": { "description": "Insufficient permissions to get service-providers." },
           "500": { "description": "Internal server error while getting all service-providers." }
+        },
+        "security": [{ "bearer": [] }, { "oauth2": ["openid"] }],
+        "summary": "",
+        "tags": ["provider"]
+      }
+    },
+    "/api/provider/manageable-land-root": {
+      "get": {
+        "description": "Get service-providers provided at LAND or ROOT level. Requires root-level ANGEBOTE_VERWALTEN.",
+        "operationId": "ProviderController_getManageableLandRootServiceProviders",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The offset of the paginated list.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The requested limit for the page size.",
+            "schema": { "type": "number" }
+          },
+          {
+            "name": "searchStr",
+            "required": false,
+            "in": "query",
+            "description": "Filter service providers by name (case-insensitive substring match).",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service providers were successfully returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/RawPagedResponse" },
+                    {
+                      "required": ["items"],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/ServiceProviderResponse" }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get service providers." },
+          "404": { "description": "Root-level ANGEBOTE_VERWALTEN permission required." },
+          "500": { "description": "Internal server error while getting service providers." }
         },
         "security": [{ "bearer": [] }, { "oauth2": ["openid"] }],
         "summary": "",
@@ -1749,6 +2507,37 @@
         "tags": ["provider"]
       }
     },
+    "/api/provider/{personId}": {
+      "get": {
+        "description": "Get service-providers for a person. Returns the available service-providers when the logged-in user requests their own, otherwise the assigned service-providers of another person (admin).",
+        "operationId": "ProviderController_getServiceProvidersByPersonId",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "description": "The id of the person.",
+            "schema": { "nullable": false, "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service-providers were successfully returned.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderResponse" } }
+              }
+            }
+          },
+          "401": { "description": "Not authorized to get service providers for the person." },
+          "403": { "description": "Insufficient permissions to get service-providers for the person." },
+          "500": { "description": "Internal server error while getting the service-providers." }
+        },
+        "security": [{ "bearer": [] }, { "oauth2": ["openid"] }],
+        "summary": "",
+        "tags": ["provider"]
+      }
+    },
     "/api/provider/{angebotId}": {
       "patch": {
         "description": "Update a service-provider (Angebot).",
@@ -1802,143 +2591,6 @@
         "tags": ["provider"]
       }
     },
-    "/api/personenkontexte/{personenkontextId}": {
-      "get": {
-        "operationId": "PersonenkontextController_findPersonenkontextById",
-        "parameters": [
-          {
-            "name": "personenkontextId",
-            "required": true,
-            "in": "path",
-            "description": "The id for the personenkontext.",
-            "schema": { "nullable": false, "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The personenkontext was successfully returned.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/PersonendatensatzResponseAutomapper" } }
-            }
-          },
-          "400": { "description": "Request has wrong format." },
-          "401": { "description": "Request is not authorized." },
-          "403": { "description": "Insufficient permissions to perform operation." },
-          "404": { "description": "The personenkontext was not found." },
-          "500": { "description": "An internal server error occurred." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "tags": ["personenkontexte"]
-      },
-      "put": {
-        "deprecated": true,
-        "operationId": "PersonenkontextController_updatePersonenkontextWithId",
-        "parameters": [{ "name": "personenkontextId", "required": true, "in": "path", "schema": { "type": "string" } }],
-        "responses": {
-          "200": {
-            "description": "The personenkontext was successfully updated.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonenkontextResponse" } } }
-          },
-          "400": { "description": "Request has wrong format." },
-          "401": { "description": "Request is not authorized." },
-          "403": { "description": "Insufficient permissions to perform operation." },
-          "404": { "description": "The personenkontext was not found." },
-          "500": { "description": "An internal server error occurred." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "summary": "",
-        "tags": ["personenkontexte"]
-      },
-      "delete": {
-        "operationId": "PersonenkontextController_deletePersonenkontextById",
-        "parameters": [
-          {
-            "name": "personenkontextId",
-            "required": true,
-            "in": "path",
-            "description": "The id for the personenkontext.",
-            "schema": { "nullable": false, "type": "string" }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DeleteRevisionBodyParams" } } }
-        },
-        "responses": {
-          "204": { "description": "The personenkontext was successfully deleted." },
-          "400": { "description": "Request has wrong format." },
-          "401": { "description": "Request is not authorized." },
-          "403": { "description": "Insufficient permissions to perform operation." },
-          "404": { "description": "The personenkontext was not found." },
-          "500": { "description": "An internal server error occurred." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "tags": ["personenkontexte"]
-      }
-    },
-    "/api/personenkontexte": {
-      "get": {
-        "operationId": "PersonenkontextController_findPersonenkontexte",
-        "parameters": [
-          {
-            "name": "offset",
-            "required": false,
-            "in": "query",
-            "description": "The offset of the paginated list.",
-            "schema": { "type": "number" }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "The requested limit for the page size.",
-            "schema": { "type": "number" }
-          },
-          { "name": "personId", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
-          { "name": "username", "required": false, "in": "query", "schema": { "nullable": true, "type": "string" } },
-          {
-            "name": "personenstatus",
-            "required": false,
-            "in": "query",
-            "schema": { "$ref": "#/components/schemas/Personenstatus" }
-          },
-          {
-            "name": "sichtfreigabe",
-            "required": false,
-            "in": "query",
-            "schema": { "$ref": "#/components/schemas/Sichtfreigabe" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The personenkontexte were successfully returned.",
-            "headers": {
-              "X-Paging-Offset": {
-                "description": "The offset of the first item from the list. List starts with index 0."
-              },
-              "X-Paging-Limit": { "description": "The maximum amount of items returned in one request." },
-              "X-Paging-Total": { "description": "The total amount of items in the list." },
-              "X-Paging-pageTotal": { "description": "The total amount of items in the paginated list." }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/PersonenkontextdatensatzResponse" }
-                }
-              }
-            }
-          },
-          "400": { "description": "Request has wrong format." },
-          "401": { "description": "Request is not authorized." },
-          "403": { "description": "Insufficient permissions to perform operation." },
-          "404": { "description": "The personenkontexte were not found." },
-          "500": { "description": "An internal server error occurred." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "tags": ["personenkontexte"]
-      }
-    },
     "/api/personenkontext-workflow/step": {
       "get": {
         "operationId": "DbiamPersonenkontextWorkflowController_processStep",
@@ -1954,29 +2606,22 @@
             "name": "personId",
             "required": false,
             "in": "query",
-            "description": "ID of the person to be modified, will restrict the returned roles",
+            "description": "ID of the person to be modified",
             "schema": { "nullable": true, "type": "string" }
           },
           {
             "name": "organisationId",
             "required": false,
             "in": "query",
-            "description": "ID of the organisation to filter the rollen later",
+            "description": "ID of the organisation where the Personenkontexte should be created",
             "schema": { "nullable": true, "type": "string" }
           },
           {
             "name": "rollenIds",
             "required": false,
             "in": "query",
-            "description": "IDs of the rollen.",
+            "description": "IDs of the selected rollen.",
             "schema": { "type": "array", "items": { "type": "string" } }
-          },
-          {
-            "name": "rolleName",
-            "required": false,
-            "in": "query",
-            "description": "Rolle name used to filter for rollen in personenkontext.",
-            "schema": { "nullable": true, "type": "string" }
           },
           {
             "name": "organisationName",
@@ -1989,20 +2634,13 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "The limit of items for the request.",
+            "description": "The limit for the returned organisations.",
             "schema": { "nullable": false, "type": "number" }
-          },
-          {
-            "name": "requestedWithSystemrecht",
-            "required": false,
-            "in": "query",
-            "description": "The systemrecht used to filter for rollen in personenkontext.",
-            "schema": { "$ref": "#/components/schemas/RollenSystemRechtEnum" }
           }
         ],
         "responses": {
           "200": {
-            "description": "Initialize or process data from the person creation form.\n                      Valid combinations:\n                      - Both organisationId and rolleId are undefined: Fetch all possible organisations.\n                      - organisationId is provided, but rolleId is undefined: Fetch Rollen for the given organisation.\n                      - Both organisationId and rolleId are provided: Check if the Rolle can be committed for the organisation.\n                      Note: Providing rolleId without organisationId is invalid.",
+            "description": "Initialize or process data from the person creation form.\n                      Valid combinations:\n                      - Both organisationId and rollenIds are undefined: Fetch all possible organisations.\n                      - Both organisationId and rollenIds are provided: Check if the Rollen can be committed for the organisation.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/PersonenkontextWorkflowResponse" } }
             }
@@ -2074,56 +2712,19 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DBiamPersonResponse" } } }
           },
           "400": {
-            "description": "The person and the personenkontext could not be created, may due to unsatisfied specifications.",
+            "description": "Request has wrong format.\n\nThe person and the personenkontext could not be created, may due to unsatisfied specifications.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/DbiamPersonenkontextError" } }
             }
           },
           "401": { "description": "Not authorized to create person with personenkontext." },
-          "403": { "description": "Insufficient permission to create person with personenkontext." },
+          "403": {
+            "description": "Insufficient permissions to create the person with personenkontext.\n\nInsufficient permission to create person with personenkontext."
+          },
           "500": { "description": "Internal server error while creating person with personenkontext." }
         },
         "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
         "tags": ["personenkontext"]
-      }
-    },
-    "/api/person-administration/rollen": {
-      "get": {
-        "operationId": "PersonAdministrationController_findRollen",
-        "parameters": [
-          {
-            "name": "rolleName",
-            "required": false,
-            "in": "query",
-            "description": "Rolle name used to filter for rollen in personenkontext.",
-            "schema": { "nullable": false, "type": "string" }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "The limit of items for the request.",
-            "schema": { "nullable": false, "type": "number" }
-          },
-          {
-            "name": "organisationIds",
-            "required": false,
-            "in": "query",
-            "description": "OrganisationIDs to filter rollen",
-            "schema": { "type": "array", "items": { "type": "string" } }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The rollen for the logged-in user were successfully returned.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FindRollenResponse" } } }
-          },
-          "401": { "description": "Not authorized to get available rollen for the logged-in user." },
-          "403": { "description": "Insufficient permission to get rollen for the logged-in user." },
-          "500": { "description": "Internal server error while getting rollen for the logged-in user." }
-        },
-        "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
-        "tags": ["person-administration"]
       }
     },
     "/api/2fa-token/init": {
@@ -2158,7 +2759,12 @@
             "description": "The token state was successfully returned.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenStateResponse" } } }
           },
-          "400": { "description": "A username was not given or not found." },
+          "400": {
+            "description": "A username was not given or not found.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DbiamPrivacyIdeaAdministrationError" } }
+            }
+          },
           "401": { "description": "Not authorized to get token state." },
           "403": { "description": "Insufficient permissions to get token state." },
           "404": { "description": "Insufficient permissions to get token state." },
@@ -2359,6 +2965,32 @@
         },
         "security": [{ "oauth2": ["openid"] }, { "bearer": [] }],
         "tags": ["cron"]
+      }
+    },
+    "/api/vidis/{organisationId}/angebote-sync": {
+      "put": {
+        "description": "Sync VIDIS Angebote for a school organisation.",
+        "operationId": "VidisController_syncAngeboteForSchool",
+        "parameters": [
+          {
+            "name": "organisationId",
+            "required": true,
+            "in": "path",
+            "description": "The id of an organization",
+            "schema": { "nullable": false, "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "The VIDIS Angebote sync was successfully triggered." },
+          "400": { "description": "The organisationId is invalid or cannot be synced." },
+          "401": { "description": "Not authorized to trigger the VIDIS Angebote sync." },
+          "403": { "description": "Insufficient permissions to trigger the VIDIS Angebote sync." },
+          "404": { "description": "The organisation does not exist or lacks required permissions." },
+          "500": { "description": "Internal server error while trying to trigger the VIDIS Angebote sync." }
+        },
+        "security": [{ "bearer": [] }, { "oauth2": ["openid"] }],
+        "summary": "",
+        "tags": ["vidis"]
       }
     },
     "/api/import/upload": {
@@ -2842,7 +3474,7 @@
         "responses": {
           "200": {
             "description": "Returns info about the person.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonInfoResponseV1" } } }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonInfoDtoV2" } } }
           },
           "401": { "description": "person is not logged in." }
         },
@@ -2906,7 +3538,11 @@
         "responses": {
           "200": {
             "description": "Liste von Personeninformationen",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonInfoResponseV1" } } }
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PersonInfoDtoV2" } }
+              }
+            }
           },
           "401": { "description": "person is not logged in." }
         },
@@ -2975,6 +3611,7 @@
           "ROOT",
           "LAND",
           "TRAEGER",
+          "BEHOERDE",
           "SCHULE",
           "KLASSE",
           "ANBIETER",
@@ -2996,7 +3633,8 @@
           "typ": { "allOf": [{ "$ref": "#/components/schemas/OrganisationsTyp" }] },
           "traegerschaft": { "allOf": [{ "$ref": "#/components/schemas/TraegerschaftTyp" }] },
           "itslearningEnabled": { "type": "boolean" },
-          "version": { "type": "number" }
+          "version": { "type": "number" },
+          "emailAdress": { "type": "string" }
         },
         "required": [
           "id",
@@ -3009,7 +3647,8 @@
           "typ",
           "traegerschaft",
           "itslearningEnabled",
-          "version"
+          "version",
+          "emailAdress"
         ]
       },
       "RollenSystemRechtServiceProviderIDResponse": {
@@ -3088,115 +3727,52 @@
           "timeLimits"
         ]
       },
-      "UserExternalDataResponseOx": {
+      "UserExternalDataV2BodyParams": {
         "type": "object",
-        "properties": { "id": { "type": "string" } },
-        "required": ["id"]
+        "properties": {
+          "sub": { "type": "string" },
+          "keycloakClientId": {
+            "type": "string",
+            "description": "Unique identifier of the Angebot to check the permission for."
+          },
+          "includeEmailAddress": { "type": "boolean", "default": false }
+        },
+        "required": ["sub", "keycloakClientId"]
       },
-      "UserExeternalDataResponseItslearning": {
+      "UserExternalDataV2PersonenkontextResponse": {
         "type": "object",
-        "properties": { "personId": { "type": "string" } },
-        "required": ["personId"]
+        "properties": { "dstNr": { "type": "string" }, "rolleId": { "type": "string" } },
+        "required": ["dstNr", "rolleId"]
       },
-      "UserExeternalDataResponseVidis": {
+      "UserExternalDataV2Response": {
         "type": "object",
         "properties": {
           "personId": { "type": "string" },
           "vorname": { "type": "string" },
           "nachname": { "type": "string" },
-          "rollenart": { "type": "string" },
+          "rollenart": {
+            "type": "string",
+            "enum": ["LERN", "LEHR", "EXTERN", "ORGADMIN", "LEIT", "SYSADMIN", "SORGBER", "SCHB", "NLEHR"]
+          },
+          "personenkontexte": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/UserExternalDataV2PersonenkontextResponse" }
+          },
+          "dienststellenNummern": { "type": "array", "items": { "type": "string" } },
           "emailAdresse": { "type": "string" },
-          "dienststellenNummern": { "type": "array", "items": { "type": "string" } }
+          "oxLoginId": { "type": "string" }
         },
-        "required": ["personId", "vorname", "nachname", "rollenart", "emailAdresse", "dienststellenNummern"]
+        "required": ["personId", "vorname", "nachname", "personenkontexte", "dienststellenNummern"]
       },
-      "UserExeternalDataResponseOpshPk": {
-        "type": "object",
-        "properties": { "rollenArt": { "type": "string" }, "dstNr": { "type": "string" } },
-        "required": ["rollenArt", "dstNr"]
-      },
-      "UserExeternalDataResponseOpsh": {
+      "RawPagedResponse": {
         "type": "object",
         "properties": {
-          "vorname": { "type": "string" },
-          "nachname": { "type": "string" },
-          "personenkontexte": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/UserExeternalDataResponseOpshPk" }
-          },
-          "emailAdresse": { "type": "string" }
+          "total": { "type": "number" },
+          "offset": { "type": "number" },
+          "limit": { "type": "number" },
+          "items": { "type": "array", "items": { "type": "string" } }
         },
-        "required": ["vorname", "nachname", "personenkontexte", "emailAdresse"]
-      },
-      "UserExeternalDataResponseOnlineDateiablage": {
-        "type": "object",
-        "properties": { "personId": { "type": "string" } },
-        "required": ["personId"]
-      },
-      "UserExternalDataResponseIqshHelpdeskPk": {
-        "type": "object",
-        "properties": { "rolleId": { "type": "string" }, "dstNr": { "type": "string" } },
-        "required": ["rolleId", "dstNr"]
-      },
-      "UserExternalDataResponseIqshHelpdesk": {
-        "type": "object",
-        "properties": {
-          "vorname": { "type": "string" },
-          "nachname": { "type": "string" },
-          "personenkontexte": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/UserExternalDataResponseIqshHelpdeskPk" }
-          },
-          "emailAdresse": { "type": "string" }
-        },
-        "required": ["vorname", "nachname", "personenkontexte", "emailAdresse"]
-      },
-      "UserExternalDataResponse": {
-        "type": "object",
-        "properties": {
-          "ox": { "$ref": "#/components/schemas/UserExternalDataResponseOx" },
-          "itslearning": { "$ref": "#/components/schemas/UserExeternalDataResponseItslearning" },
-          "vidis": { "$ref": "#/components/schemas/UserExeternalDataResponseVidis" },
-          "opsh": { "$ref": "#/components/schemas/UserExeternalDataResponseOpsh" },
-          "onlineDateiablage": { "$ref": "#/components/schemas/UserExeternalDataResponseOnlineDateiablage" },
-          "iqshHelpdesk": { "$ref": "#/components/schemas/UserExternalDataResponseIqshHelpdesk" }
-        },
-        "required": ["itslearning", "vidis", "opsh", "onlineDateiablage", "iqshHelpdesk"]
-      },
-      "PersonLandesbediensteterSearchPersonenkontextResponse": {
-        "type": "object",
-        "properties": {
-          "rolleId": { "type": "string" },
-          "rolleName": { "type": "string" },
-          "organisationId": { "type": "string" },
-          "organisationName": { "type": "string" },
-          "organisationDstNr": { "type": "string" }
-        },
-        "required": ["rolleId", "rolleName", "organisationId", "organisationName", "organisationDstNr"]
-      },
-      "PersonLandesbediensteterSearchResponse": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "vorname": { "type": "string" },
-          "familienname": { "type": "string" },
-          "username": { "type": "string" },
-          "personalnummer": { "type": "string" },
-          "primaryEmailAddress": { "type": "string" },
-          "personenkontexte": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/PersonLandesbediensteterSearchPersonenkontextResponse" }
-          }
-        },
-        "required": [
-          "id",
-          "vorname",
-          "familienname",
-          "username",
-          "personalnummer",
-          "primaryEmailAddress",
-          "personenkontexte"
-        ]
+        "required": ["total", "offset", "limit", "items"]
       },
       "PersonNameParams": {
         "type": "object",
@@ -3250,6 +3826,7 @@
           "email": {
             "nullable": true,
             "description": "Contains status and address. Returns email-address verified by OX (enabled) if available, otherwise returns most recently updated one (no prioritized status)",
+            "type": "object",
             "allOf": [{ "$ref": "#/components/schemas/PersonEmailResponse" }]
           }
         },
@@ -3273,15 +3850,43 @@
         "properties": { "person": { "$ref": "#/components/schemas/PersonResponse" } },
         "required": ["person"]
       },
-      "RawPagedResponse": {
+      "PersonLockOccasion": { "type": "string", "enum": ["KOPERS_GESPERRT", "MANUELL_GESPERRT"] },
+      "ScopeOrder": { "type": "string", "enum": ["asc", "desc"] },
+      "SortFieldPerson": { "type": "string", "enum": ["familienname", "vorname", "personalnummer", "username"] },
+      "PersonLandesbediensteterSearchPersonenkontextResponse": {
         "type": "object",
         "properties": {
-          "total": { "type": "number" },
-          "offset": { "type": "number" },
-          "limit": { "type": "number" },
-          "items": { "type": "array", "items": { "type": "string" } }
+          "rolleId": { "type": "string" },
+          "rolleName": { "type": "string" },
+          "organisationId": { "type": "string" },
+          "organisationName": { "type": "string" },
+          "organisationDstNr": { "type": "string" }
         },
-        "required": ["total", "offset", "limit", "items"]
+        "required": ["rolleId", "rolleName", "organisationId", "organisationName", "organisationDstNr"]
+      },
+      "PersonLandesbediensteterSearchResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "vorname": { "type": "string" },
+          "familienname": { "type": "string" },
+          "username": { "type": "string" },
+          "personalnummer": { "type": "string" },
+          "primaryEmailAddress": { "type": "string" },
+          "personenkontexte": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PersonLandesbediensteterSearchPersonenkontextResponse" }
+          }
+        },
+        "required": [
+          "id",
+          "vorname",
+          "familienname",
+          "username",
+          "personalnummer",
+          "primaryEmailAddress",
+          "personenkontexte"
+        ]
       },
       "CreatedPersonenkontextOrganisation": { "type": "object", "properties": {} },
       "LoeschungResponse": {
@@ -3305,7 +3910,11 @@
             "nullable": true
           },
           "sichtfreigabe": { "type": "string", "enum": ["ja", "nein"], "nullable": true },
-          "loeschung": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/LoeschungResponse" }] },
+          "loeschung": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [{ "$ref": "#/components/schemas/LoeschungResponse" }]
+          },
           "revision": { "type": "string" }
         },
         "required": [
@@ -3386,13 +3995,23 @@
         },
         "required": ["i18nKey", "code"]
       },
-      "ScopeOrder": { "type": "string", "enum": ["asc", "desc"] },
-      "SortFieldPerson": { "type": "string", "enum": ["familienname", "vorname", "personalnummer", "username"] },
       "RollenArt": {
         "type": "string",
         "enum": ["LERN", "LEHR", "EXTERN", "ORGADMIN", "LEIT", "SYSADMIN", "SORGBER", "SCHB", "NLEHR"]
       },
-      "RollenMerkmal": { "type": "string", "enum": ["BEFRISTUNG_PFLICHT", "KOPERS_PFLICHT"] },
+      "RollenMerkmal": {
+        "type": "string",
+        "enum": [
+          "BEFRISTUNG_PFLICHT",
+          "KOPERS_PFLICHT",
+          "MPT_ROLLE",
+          "PILOT_1_ROLLE",
+          "PILOT_2_ROLLE",
+          "PILOT_3_ROLLE",
+          "PILOT_4_ROLLE",
+          "PILOT_5_ROLLE"
+        ]
+      },
       "DBiamPersonenzuordnungResponse": {
         "type": "object",
         "properties": {
@@ -3403,7 +4022,7 @@
           "rolle": { "type": "string" },
           "rollenArt": { "nullable": false, "allOf": [{ "$ref": "#/components/schemas/RollenArt" }] },
           "administriertVon": { "type": "string" },
-          "typ": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/OrganisationsTyp" }] },
+          "typ": { "allOf": [{ "$ref": "#/components/schemas/OrganisationsTyp" }] },
           "editable": { "type": "boolean" },
           "befristung": { "format": "date-time", "type": "string", "nullable": true },
           "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/RollenMerkmal" } },
@@ -3457,7 +4076,7 @@
         "properties": {
           "administriertVon": { "type": "string" },
           "zugehoerigZu": { "type": "string" },
-          "kennung": { "type": "string", "description": "Required, if `typ` is equal to `SCHULE`" },
+          "kennung": { "type": "string", "description": "Only allowed for SCHULE. Required when creating a SCHULE." },
           "name": { "type": "string" },
           "namensergaenzung": { "type": "string" },
           "kuerzel": { "type": "string" },
@@ -3475,6 +4094,7 @@
             "enum": [
               "ORGANISATION_SPECIFICATION_ERROR",
               "KENNUNG_REQUIRED_FOR_SCHULE",
+              "KENNUNG_ONLY_FOR_SCHULE",
               "NAME_REQUIRED_FOR_SCHULE",
               "SCHULE_KENNUNG_EINDEUTIG",
               "SCHULE_UNTER_TRAEGER",
@@ -3498,7 +4118,15 @@
               "ORGANISATION_HAT_ROLLEN",
               "ORGANISATION_HAT_PERSONENKONTEXTE",
               "ORGANISATION_HAT_ANGEBOTE",
-              "ORGANISATION_HAT_ROLLENERWEITERUNGEN"
+              "ORGANISATION_HAT_ROLLENERWEITERUNGEN",
+              "ORGANISATION_HAT_ORGANISATIONSBEZIEHUNGEN",
+              "BEHOERDE_NAME_EINDEUTIG",
+              "BEHOERDE_ADMINISTRIERT_VON",
+              "SCHULAUFSICHT_QUELLE_SCHULE_ZIEL_BEHOERDE",
+              "SCHULAUFSICHT_SCHULE_UND_AUFSICHT_SELBER_BAUM",
+              "SCHULTRAEGER_QUELLE_SCHULE_ZIEL_TRAEGER",
+              "SCHULTRAEGER_SCHULE_HAT_EXAKT_EINEN_TRAEGER",
+              "SCHULTRAEGER_SCHULE_UND_TRAEGER_SELBER_BAUM"
             ]
           },
           "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" }
@@ -3510,7 +4138,7 @@
         "properties": {
           "administriertVon": { "type": "string" },
           "zugehoerigZu": { "type": "string" },
-          "kennung": { "type": "string", "description": "Required, if `typ` is equal to `SCHULE`" },
+          "kennung": { "type": "string", "description": "Only allowed for SCHULE. Required when creating a SCHULE." },
           "name": { "type": "string" },
           "namensergaenzung": { "type": "string" },
           "kuerzel": { "type": "string" },
@@ -3547,16 +4175,35 @@
         },
         "required": ["parents"]
       },
+      "OrganisationsByIdsBodyParams": {
+        "type": "object",
+        "properties": {
+          "organisationIds": {
+            "description": "The ids of the organizations",
+            "nullable": false,
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["organisationIds"]
+      },
       "RollenSystemRechtEnum": {
         "type": "string",
         "enum": [
           "ROLLEN_VERWALTEN",
+          "MPT_ROLLEN_ZUORDNEN",
+          "PILOT_1_ROLLEN_ZUORDNEN",
+          "PILOT_2_ROLLEN_ZUORDNEN",
+          "PILOT_3_ROLLEN_ZUORDNEN",
+          "PILOT_4_ROLLEN_ZUORDNEN",
+          "PILOT_5_ROLLEN_ZUORDNEN",
           "PERSONEN_SOFORT_LOESCHEN",
           "PERSONEN_VERWALTEN",
           "LANDESBEDIENSTETE_SUCHEN_UND_HINZUFUEGEN",
           "EINGESCHRAENKT_NEUE_BENUTZER_ERSTELLEN",
           "SCHULEN_VERWALTEN",
           "KLASSEN_VERWALTEN",
+          "BEHOERDEN_VERWALTEN",
           "SCHULTRAEGER_VERWALTEN",
           "PERSON_SYNCHRONISIEREN",
           "CRON_DURCHFUEHREN",
@@ -3568,7 +4215,8 @@
           "HINWEISE_BEARBEITEN",
           "ROLLEN_ERWEITERN",
           "ANGEBOTE_VERWALTEN",
-          "ANGEBOTE_EINGESCHRAENKT_VERWALTEN"
+          "ANGEBOTE_EINGESCHRAENKT_VERWALTEN",
+          "SCHULISCHE_VIDIS_ANGEBOTE_ABRUFEN"
         ]
       },
       "OrganisationByIdBodyParams": {
@@ -3577,6 +4225,30 @@
           "organisationId": { "type": "string", "description": "The id of an organization", "nullable": false }
         },
         "required": ["organisationId"]
+      },
+      "SortFieldOrganisationsbeziehung": {
+        "type": "string",
+        "enum": ["typ", "andereOrganisationName", "andereOrganisationDienststellennummer"]
+      },
+      "OrganisationsbeziehungsTyp": { "type": "string", "enum": ["SCHULTRAEGER", "SCHULAUFSICHT"] },
+      "OrganisationsbeziehungOrganisationResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "dienststellennummer": { "type": "string", "nullable": true }
+        },
+        "required": ["id", "name"]
+      },
+      "OrganisationsbeziehungWithOrganisationenResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "typ": { "allOf": [{ "$ref": "#/components/schemas/OrganisationsbeziehungsTyp" }] },
+          "quelle": { "$ref": "#/components/schemas/OrganisationsbeziehungOrganisationResponse" },
+          "ziel": { "$ref": "#/components/schemas/OrganisationsbeziehungOrganisationResponse" }
+        },
+        "required": ["id", "typ", "quelle", "ziel"]
       },
       "OrganisationByNameBodyParams": {
         "type": "object",
@@ -3598,6 +4270,30 @@
           "typ": { "allOf": [{ "$ref": "#/components/schemas/OrganisationsTyp" }] }
         },
         "required": ["id", "administriertVon", "kennung", "name", "namensergaenzung", "kuerzel", "typ"]
+      },
+      "CreateOrganisationsbeziehungBodyParams": {
+        "type": "object",
+        "properties": {
+          "quellOrganisationId": { "type": "string", "description": "ID der Quellorganisation.", "format": "uuid" },
+          "zielOrganisationId": { "type": "string", "description": "ID der Zielorganisation.", "format": "uuid" },
+          "typ": {
+            "description": "Typ der Organisationsbeziehung.",
+            "allOf": [{ "$ref": "#/components/schemas/OrganisationsbeziehungsTyp" }]
+          }
+        },
+        "required": ["quellOrganisationId", "zielOrganisationId", "typ"]
+      },
+      "OrganisationsbeziehungResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "createdAt": { "format": "date-time", "type": "string" },
+          "updatedAt": { "format": "date-time", "type": "string" },
+          "quellOrganisationId": { "type": "string", "format": "uuid" },
+          "zielOrganisationId": { "type": "string", "format": "uuid" },
+          "typ": { "allOf": [{ "$ref": "#/components/schemas/OrganisationsbeziehungsTyp" }] }
+        },
+        "required": ["id", "createdAt", "updatedAt", "quellOrganisationId", "zielOrganisationId", "typ"]
       },
       "SystemRechtResponse": {
         "type": "object",
@@ -3625,16 +4321,8 @@
           "name": { "type": "string" },
           "administeredBySchulstrukturknoten": { "type": "string" },
           "rollenart": { "allOf": [{ "$ref": "#/components/schemas/RollenArt" }] },
-          "merkmale": {
-            "type": "array",
-            "uniqueItems": true,
-            "items": { "$ref": "#/components/schemas/RollenMerkmal" }
-          },
-          "systemrechte": {
-            "uniqueItems": true,
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/SystemRechtResponse" }
-          },
+          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/RollenMerkmal" } },
+          "systemrechte": { "type": "array", "items": { "$ref": "#/components/schemas/SystemRechtResponse" } },
           "administeredBySchulstrukturknotenName": { "type": "string", "nullable": true },
           "administeredBySchulstrukturknotenKennung": { "type": "string", "nullable": true },
           "version": { "type": "number" },
@@ -3656,6 +4344,35 @@
           "administeredBySchulstrukturknotenKennung",
           "version",
           "serviceProviders"
+        ]
+      },
+      "RolleResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "createdAt": { "format": "date-time", "type": "string" },
+          "updatedAt": { "format": "date-time", "type": "string" },
+          "name": { "type": "string" },
+          "administeredBySchulstrukturknoten": { "type": "string" },
+          "rollenart": { "allOf": [{ "$ref": "#/components/schemas/RollenArt" }] },
+          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/RollenMerkmal" } },
+          "systemrechte": { "type": "array", "items": { "$ref": "#/components/schemas/SystemRechtResponse" } },
+          "administeredBySchulstrukturknotenName": { "type": "string", "nullable": true },
+          "administeredBySchulstrukturknotenKennung": { "type": "string", "nullable": true },
+          "version": { "type": "number" }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "name",
+          "administeredBySchulstrukturknoten",
+          "rollenart",
+          "merkmale",
+          "systemrechte",
+          "administeredBySchulstrukturknotenName",
+          "administeredBySchulstrukturknotenKennung",
+          "version"
         ]
       },
       "CreateRolleBodyParams": {
@@ -3701,7 +4418,8 @@
               "SERVICE_PROVIDER_NICHT_NACHTRAEGLICH_ZUWEISBAR",
               "SERVICE_PROVIDER_NICHT_VERFUEGBAR_FUER_ROLLENERWEITERUNG",
               "NO_REDUNDANT_ROLLENERWEITERUNG",
-              "SERVICE_PROVIDER_PROVIDED_OUT_OF_TREE"
+              "SERVICE_PROVIDER_PROVIDED_OUT_OF_TREE",
+              "ROLLENART_NOT_ALLOWED_FOR_SERVICE_PROVIDER"
             ]
           },
           "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" }
@@ -3732,75 +4450,21 @@
         },
         "required": ["name", "merkmale", "systemrechte", "serviceProviderIds", "version"]
       },
-      "CreateRollenerweiterungBodyParams": {
-        "type": "object",
-        "properties": {
-          "organisationId": { "type": "string" },
-          "rolleId": { "type": "string" },
-          "serviceProviderId": { "type": "string" }
-        },
-        "required": ["organisationId", "rolleId", "serviceProviderId"]
-      },
-      "RollenerweiterungResponse": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "createdAt": { "format": "date-time", "type": "string" },
-          "updatedAt": { "format": "date-time", "type": "string" },
-          "organisationId": { "type": "string" },
-          "rolleId": { "type": "string" },
-          "serviceProviderId": { "type": "string" }
-        },
-        "required": ["id", "createdAt", "updatedAt", "organisationId", "rolleId", "serviceProviderId"]
-      },
-      "ApplyRollenerweiterungBodyParams": {
-        "type": "object",
-        "properties": {
-          "addErweiterungenForRolleIds": {
-            "description": "List of rolleIds to apply.",
-            "example": ["rolleId1", "rolleId2"],
-            "type": "array",
-            "items": { "type": "string" }
-          },
-          "removeErweiterungenForRolleIds": {
-            "description": "List of rolleIds to apply.",
-            "example": ["rolleId1", "rolleId2"],
-            "type": "array",
-            "items": { "type": "string" }
-          }
-        },
-        "required": ["addErweiterungenForRolleIds", "removeErweiterungenForRolleIds"]
-      },
-      "DbiamApplyRollenerweiterungMultiError": {
-        "type": "object",
-        "properties": {
-          "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" },
-          "rolleIdsWithI18nKeys": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "rolleId": { "type": "string" },
-                "i18nKey": {
-                  "type": "string",
-                  "enum": ["ROLLENERWEITERUNG_TECHNICAL_ERROR", "NOT_FOUND", "NO_REDUNDANT_ROLLENERWEITERUNG"]
-                }
-              },
-              "required": []
-            }
-          }
-        },
-        "required": ["code", "rolleIdsWithI18nKeys"]
-      },
-      "ServiceProviderTarget": { "type": "string", "enum": ["URL", "EMAIL", "SCHULPORTAL_ADMINISTRATION"] },
+      "ServiceProviderTarget": { "type": "string", "enum": ["NONE", "URL", "EMAIL", "SCHULPORTAL_ADMINISTRATION"] },
       "ServiceProviderKategorie": {
         "type": "string",
         "enum": ["EMAIL", "UNTERRICHT", "VERWALTUNG", "SCHULISCH", "HINWEISE"]
       },
       "ServiceProviderMerkmal": {
         "type": "string",
-        "enum": ["NACHTRAEGLICH_ZUWEISBAR", "VERFUEGBAR_FUER_ROLLENERWEITERUNG"]
+        "enum": [
+          "NACHTRAEGLICH_ZUWEISBAR",
+          "VERFUEGBAR_FUER_ROLLENERWEITERUNG",
+          "ANBIETEN_IN_SCHULISCHER_ANGEBOTSVERWALTUNG",
+          "ANBIETEN_IN_SCHULISCHER_ROLLENVERWALTUNG"
+        ]
       },
+      "ServiceProviderSystem": { "type": "string", "enum": ["NONE", "EMAIL", "ITSLEARNING", "UEM"] },
       "ServiceProviderResponse": {
         "type": "object",
         "properties": {
@@ -3812,9 +4476,77 @@
           "logoId": { "type": "number", "description": "Optional logoId for use with standard logos" },
           "hasLogo": { "type": "boolean", "description": "Indicates if a custom logo is available for fetching" },
           "requires2fa": { "type": "boolean", "description": "Indicates if 2FA is required" },
-          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } }
+          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } },
+          "rollenartenWhitelist": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } },
+          "externalSystem": { "allOf": [{ "$ref": "#/components/schemas/ServiceProviderSystem" }] }
         },
-        "required": ["id", "name", "target", "kategorie", "hasLogo", "requires2fa", "merkmale"]
+        "required": [
+          "id",
+          "name",
+          "target",
+          "kategorie",
+          "hasLogo",
+          "requires2fa",
+          "merkmale",
+          "rollenartenWhitelist",
+          "externalSystem"
+        ]
+      },
+      "ApplyRollenerweiterungChangesBodyParams": {
+        "type": "object",
+        "properties": {
+          "addErweiterungenForServiceProviderIds": {
+            "description": "Array of ServiceProviderIds to add for the given rolle.",
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "removeErweiterungenForServiceProviderIds": {
+            "description": "Array of ServiceProviderIds to remove for the given rolle.",
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["addErweiterungenForServiceProviderIds", "removeErweiterungenForServiceProviderIds"]
+      },
+      "ApplyRollenerweiterungBodyParams": {
+        "type": "object",
+        "properties": {
+          "addErweiterungenForRolleIds": {
+            "description": "List of rolleIds to apply.",
+            "example": ["7799a7ba-af22-47ab-8595-53caba21825d", "1326e205-4f35-46b1-88e2-990826aedc9b"],
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "removeErweiterungenForRolleIds": {
+            "description": "List of rolleIds to remove.",
+            "example": ["7799a7ba-af22-47ab-8595-53caba21825d", "1326e205-4f35-46b1-88e2-990826aedc9b"],
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["addErweiterungenForRolleIds", "removeErweiterungenForRolleIds"]
+      },
+      "DbiamApplyRollenerweiterungMultiError": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" },
+          "idsWithI18nKeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "errorIdType": { "type": "string", "enum": ["ROLLE", "ANGEBOT", "ROLLENART_BESCHRAENKUNG"] },
+                "i18nKey": {
+                  "type": "string",
+                  "enum": ["ROLLENERWEITERUNG_TECHNICAL_ERROR", "NOT_FOUND", "NO_REDUNDANT_ROLLENERWEITERUNG"]
+                }
+              },
+              "required": []
+            }
+          }
+        },
+        "required": ["code", "idsWithI18nKeys"]
       },
       "RollenerweiterungWithExtendedDataResponse": {
         "type": "object",
@@ -3851,6 +4583,34 @@
         "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
         "required": ["id", "name"]
       },
+      "ManageableServiceProviderSimpleListEntryResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "administrationsebene": { "$ref": "#/components/schemas/OrganisationRefResponse" },
+          "kategorie": { "allOf": [{ "$ref": "#/components/schemas/ServiceProviderKategorie" }] },
+          "requires2fa": { "type": "boolean" },
+          "vidisAngebotId": { "type": "string" },
+          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } },
+          "rollenartenWhitelist": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } },
+          "hasRollenerweiterungen": { "type": "boolean" },
+          "rollen": { "type": "array", "items": { "$ref": "#/components/schemas/RolleRefResponse" } },
+          "hasSomeVerwaltenPermission": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "name",
+          "administrationsebene",
+          "kategorie",
+          "requires2fa",
+          "merkmale",
+          "rollenartenWhitelist",
+          "hasRollenerweiterungen",
+          "rollen",
+          "hasSomeVerwaltenPermission"
+        ]
+      },
       "RollenerweiterungForManageableServiceProviderResponse": {
         "type": "object",
         "properties": {
@@ -3869,6 +4629,7 @@
           "requires2fa": { "type": "boolean" },
           "vidisAngebotId": { "type": "string" },
           "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } },
+          "rollenartenWhitelist": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } },
           "rollenerweiterungen": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/RollenerweiterungForManageableServiceProviderResponse" }
@@ -3883,6 +4644,7 @@
           "kategorie",
           "requires2fa",
           "merkmale",
+          "rollenartenWhitelist",
           "rollenerweiterungen",
           "rollen",
           "hasSomeVerwaltenPermission"
@@ -3899,6 +4661,7 @@
           "requires2fa": { "type": "boolean" },
           "vidisAngebotId": { "type": "string" },
           "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } },
+          "rollenartenWhitelist": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } },
           "url": { "type": "string", "description": "Can be undefined, if `target` is not equal to `URL`" },
           "hasRollenerweiterung": { "type": "boolean" },
           "availableForRollenerweiterung": {
@@ -3912,12 +4675,19 @@
               "type": "string",
               "enum": [
                 "ROLLEN_VERWALTEN",
+                "MPT_ROLLEN_ZUORDNEN",
+                "PILOT_1_ROLLEN_ZUORDNEN",
+                "PILOT_2_ROLLEN_ZUORDNEN",
+                "PILOT_3_ROLLEN_ZUORDNEN",
+                "PILOT_4_ROLLEN_ZUORDNEN",
+                "PILOT_5_ROLLEN_ZUORDNEN",
                 "PERSONEN_SOFORT_LOESCHEN",
                 "PERSONEN_VERWALTEN",
                 "LANDESBEDIENSTETE_SUCHEN_UND_HINZUFUEGEN",
                 "EINGESCHRAENKT_NEUE_BENUTZER_ERSTELLEN",
                 "SCHULEN_VERWALTEN",
                 "KLASSEN_VERWALTEN",
+                "BEHOERDEN_VERWALTEN",
                 "SCHULTRAEGER_VERWALTEN",
                 "PERSON_SYNCHRONISIEREN",
                 "CRON_DURCHFUEHREN",
@@ -3929,7 +4699,8 @@
                 "HINWEISE_BEARBEITEN",
                 "ROLLEN_ERWEITERN",
                 "ANGEBOTE_VERWALTEN",
-                "ANGEBOTE_EINGESCHRAENKT_VERWALTEN"
+                "ANGEBOTE_EINGESCHRAENKT_VERWALTEN",
+                "SCHULISCHE_VIDIS_ANGEBOTE_ABRUFEN"
               ]
             }
           }
@@ -3942,6 +4713,7 @@
           "logoId",
           "requires2fa",
           "merkmale",
+          "rollenartenWhitelist",
           "url",
           "hasRollenerweiterung",
           "availableForRollenerweiterung",
@@ -3974,7 +4746,22 @@
           "requires2fa": { "type": "boolean" },
           "merkmale": {
             "type": "array",
-            "items": { "type": "string", "enum": ["NACHTRAEGLICH_ZUWEISBAR", "VERFUEGBAR_FUER_ROLLENERWEITERUNG"] }
+            "items": {
+              "type": "string",
+              "enum": [
+                "NACHTRAEGLICH_ZUWEISBAR",
+                "VERFUEGBAR_FUER_ROLLENERWEITERUNG",
+                "ANBIETEN_IN_SCHULISCHER_ANGEBOTSVERWALTUNG",
+                "ANBIETEN_IN_SCHULISCHER_ROLLENVERWALTUNG"
+              ]
+            }
+          },
+          "rollenartenWhitelist": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["LERN", "LEHR", "EXTERN", "ORGADMIN", "LEIT", "SYSADMIN", "SORGBER", "SCHB", "NLEHR"]
+            }
           }
         },
         "required": ["organisationId", "name", "url", "kategorie", "requires2fa", "merkmale"]
@@ -3990,9 +4777,22 @@
           "logoId": { "type": "number", "description": "Optional logoId for use with standard logos" },
           "hasLogo": { "type": "boolean", "description": "Indicates if a custom logo is available for fetching" },
           "requires2fa": { "type": "boolean", "description": "Indicates if 2FA is required" },
-          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } }
+          "merkmale": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceProviderMerkmal" } },
+          "rollenartenWhitelist": { "type": "array", "items": { "$ref": "#/components/schemas/RollenArt" } },
+          "externalSystem": { "allOf": [{ "$ref": "#/components/schemas/ServiceProviderSystem" }] }
         },
-        "required": ["id", "name", "target", "url", "kategorie", "hasLogo", "requires2fa", "merkmale"]
+        "required": [
+          "id",
+          "name",
+          "target",
+          "url",
+          "kategorie",
+          "hasLogo",
+          "requires2fa",
+          "merkmale",
+          "rollenartenWhitelist",
+          "externalSystem"
+        ]
       },
       "UpdateServiceProviderBodyParams": {
         "type": "object",
@@ -4006,97 +4806,29 @@
             "description": "Optional logoId to use a standard logo. Has to be an integer. Can not be provided, if the service provider already has a custom logo. Null removes the logo.",
             "maximum": 2147483647,
             "minimum": 1
+          },
+          "merkmale": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NACHTRAEGLICH_ZUWEISBAR",
+                "VERFUEGBAR_FUER_ROLLENERWEITERUNG",
+                "ANBIETEN_IN_SCHULISCHER_ANGEBOTSVERWALTUNG",
+                "ANBIETEN_IN_SCHULISCHER_ROLLENVERWALTUNG"
+              ]
+            }
+          },
+          "rollenartenWhitelist": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["LERN", "LEHR", "EXTERN", "ORGADMIN", "LEIT", "SYSADMIN", "SORGBER", "SCHB", "NLEHR"]
+            }
           }
         }
       },
-      "PersonResponseAutomapper": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "username": { "type": "string" },
-          "mandant": { "type": "string" },
-          "name": { "$ref": "#/components/schemas/PersonNameParams" },
-          "stammorganisation": { "type": "string" },
-          "revision": { "type": "string" },
-          "startpasswort": {
-            "type": "string",
-            "description": "Initiales Benutzerpasswort, muss nach der ersten Anmeldung geändert werden"
-          },
-          "personalnummer": { "type": "string" }
-        },
-        "required": [
-          "id",
-          "username",
-          "mandant",
-          "name",
-          "stammorganisation",
-          "revision",
-          "startpasswort",
-          "personalnummer"
-        ]
-      },
-      "PersonendatensatzResponseAutomapper": {
-        "type": "object",
-        "properties": {
-          "person": { "$ref": "#/components/schemas/PersonResponseAutomapper" },
-          "personenkontexte": { "type": "array", "items": { "$ref": "#/components/schemas/PersonenkontextResponse" } }
-        },
-        "required": ["person", "personenkontexte"]
-      },
-      "PersonIdResponse": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] },
-      "PersonenkontextdatensatzResponse": {
-        "type": "object",
-        "properties": {
-          "person": { "$ref": "#/components/schemas/PersonIdResponse" },
-          "personenkontexte": { "type": "array", "items": { "$ref": "#/components/schemas/PersonenkontextResponse" } }
-        },
-        "required": ["person", "personenkontexte"]
-      },
-      "DeleteRevisionBodyParams": {
-        "type": "object",
-        "properties": {
-          "revision": { "type": "string", "description": "The revision of a personenkontext.", "nullable": false }
-        },
-        "required": ["revision"]
-      },
       "OperationContext": { "type": "string", "enum": ["PERSON_ANLEGEN", "PERSON_BEARBEITEN"] },
-      "RolleResponse": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "createdAt": { "format": "date-time", "type": "string" },
-          "updatedAt": { "format": "date-time", "type": "string" },
-          "name": { "type": "string" },
-          "administeredBySchulstrukturknoten": { "type": "string" },
-          "rollenart": { "allOf": [{ "$ref": "#/components/schemas/RollenArt" }] },
-          "merkmale": {
-            "type": "array",
-            "uniqueItems": true,
-            "items": { "$ref": "#/components/schemas/RollenMerkmal" }
-          },
-          "systemrechte": {
-            "uniqueItems": true,
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/SystemRechtResponse" }
-          },
-          "administeredBySchulstrukturknotenName": { "type": "string", "nullable": true },
-          "administeredBySchulstrukturknotenKennung": { "type": "string", "nullable": true },
-          "version": { "type": "number" }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "updatedAt",
-          "name",
-          "administeredBySchulstrukturknoten",
-          "rollenart",
-          "merkmale",
-          "systemrechte",
-          "administeredBySchulstrukturknotenName",
-          "administeredBySchulstrukturknotenKennung",
-          "version"
-        ]
-      },
       "PersonenkontextWorkflowResponse": {
         "type": "object",
         "properties": {
@@ -4104,11 +4836,6 @@
             "description": "List of available organisations.",
             "type": "array",
             "items": { "$ref": "#/components/schemas/OrganisationResponseLegacy" }
-          },
-          "rollen": {
-            "description": "List of available roles.",
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/RolleResponse" }
           },
           "selectedOrganisation": { "type": "string", "description": "Selected organisation.", "nullable": true },
           "selectedRollen": {
@@ -4119,7 +4846,7 @@
           },
           "canCommit": { "type": "boolean", "description": "Indicates whether the commit action can be performed." }
         },
-        "required": ["organisations", "rollen", "selectedOrganisation", "selectedRollen", "canCommit"]
+        "required": ["organisations", "selectedOrganisation", "selectedRollen", "canCommit"]
       },
       "DbiamPersonenkontextBodyParams": {
         "type": "object",
@@ -4235,20 +4962,13 @@
               "ORGANISATION_MATCHES_ROLLENART",
               "PERSONENKONTEXT_ANLAGE_ERROR",
               "ROLLE_NUR_AN_PASSENDE_ORGANISATION",
-              "PERSONALNUMMER_NICHT_EINDEUTIG"
+              "PERSONALNUMMER_NICHT_EINDEUTIG",
+              "PERSON_HAT_KEINE_KOPERSPFLICHTIGE_ROLLE"
             ]
           },
           "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" }
         },
         "required": ["i18nKey", "code"]
-      },
-      "FindRollenResponse": {
-        "type": "object",
-        "properties": {
-          "moeglicheRollen": { "type": "array", "items": { "$ref": "#/components/schemas/RolleResponse" } },
-          "total": { "type": "number" }
-        },
-        "required": ["moeglicheRollen", "total"]
       },
       "TokenInitBodyParams": {
         "type": "object",
@@ -4263,6 +4983,32 @@
           "serial": { "type": "string" }
         },
         "required": ["hasToken", "tokenKind", "serial"]
+      },
+      "PrivacyIdeaErrorEnum": {
+        "type": "string",
+        "enum": [
+          "PRIVACY_IDEA_ADMINISTRATION_ERROR",
+          "SERIENNUMMER_NICHT_GEFUNDEN",
+          "SERIENNUMMER_IN_VERWENDUNG",
+          "OTP_NICHT_GUELTIG",
+          "HARDWARE_TOKEN_SERVICE_FEHLER",
+          "TOKEN_RESET_ERROR",
+          "TWO_AUTH_STATE_ERROR",
+          "SOFTWARE_TOKEN_VERIFICATION_ERROR",
+          "USERNAME_EXISTS_ERROR",
+          "DELETE_USER_ERROR",
+          "SOFTWARE_TOKEN_INITIALIZATION_ERROR",
+          "TOKEN_STATE_ERROR",
+          "PI_UNAVAILABLE_ERROR"
+        ]
+      },
+      "DbiamPrivacyIdeaAdministrationError": {
+        "type": "object",
+        "properties": {
+          "i18nKey": { "allOf": [{ "$ref": "#/components/schemas/PrivacyIdeaErrorEnum" }] },
+          "code": { "type": "number", "description": "Corresponds to HTTP Status code like 200, 404, 500" }
+        },
+        "required": ["i18nKey", "code"]
       },
       "AssignHardwareTokenBodyParams": {
         "type": "object",
@@ -4548,6 +5294,7 @@
               "ROOT",
               "LAND",
               "TRAEGER",
+              "BEHOERDE",
               "SCHULE",
               "KLASSE",
               "ANBIETER",
@@ -4576,7 +5323,11 @@
             "nullable": true
           },
           "sichtfreigabe": { "type": "string", "enum": ["ja", "nein"], "nullable": true },
-          "loeschung": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/LoeschungResponse" }] },
+          "loeschung": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [{ "$ref": "#/components/schemas/LoeschungResponse" }]
+          },
           "revision": { "type": "string" }
         },
         "required": [
@@ -4606,6 +5357,7 @@
           "email": {
             "nullable": true,
             "description": "Contains status and address. Returns email-address verified by OX (enabled) if available, otherwise returns most recently updated one (no prioritized status)",
+            "type": "object",
             "allOf": [{ "$ref": "#/components/schemas/PersonEmailResponse" }]
           }
         },
@@ -4678,6 +5430,80 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/PersonInfoKontextResponseV1" }
           },
+          "beziehungen": { "type": "array", "items": { "type": "object" } }
+        },
+        "required": ["pid", "person", "personenkontexte", "beziehungen"]
+      },
+      "PersonInfoPersonNameDtoV2": {
+        "type": "object",
+        "properties": {
+          "familiennamen": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Deprecated, use `familienname` instead."
+          },
+          "familienname": { "type": "string" },
+          "vorname": { "type": "string" }
+        },
+        "required": ["familiennamen", "familienname", "vorname"]
+      },
+      "PersonInfoPersonDtoV2": {
+        "type": "object",
+        "properties": {
+          "stammorganisation": { "type": "object", "nullable": true },
+          "name": { "$ref": "#/components/schemas/PersonInfoPersonNameDtoV2" }
+        },
+        "required": ["stammorganisation", "name"]
+      },
+      "PersonenInfoKontextOrganisationDtoV2": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kennung": { "type": "string", "nullable": true },
+          "name": { "type": "string", "nullable": true },
+          "typ": { "type": "string", "enum": ["Schule", "Sonstige"], "nullable": true }
+        },
+        "required": ["id", "kennung", "name", "typ"]
+      },
+      "PersonInfoKontextErreichbarkeitDtoV2": {
+        "type": "object",
+        "properties": { "typ": { "type": "string", "enum": ["E-Mail"] }, "kennung": { "type": "string" } },
+        "required": ["typ", "kennung"]
+      },
+      "PersonenInfoKontextGruppeDtoV2": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "nullable": false },
+          "bezeichnung": { "type": "string", "nullable": false },
+          "typ": { "type": "string", "enum": ["Klasse"], "nullable": false }
+        },
+        "required": ["id", "bezeichnung", "typ"]
+      },
+      "PersonInfoKontextDtoV2": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "organisation": { "$ref": "#/components/schemas/PersonenInfoKontextOrganisationDtoV2" },
+          "rolle": {
+            "type": "string",
+            "enum": ["Lern", "Lehr", "SorgBer", "Extern", "OrgAdmin", "Leit", "SysAdmin", "SchB", "NLehr"]
+          },
+          "spshRolleId": { "type": "string" },
+          "erreichbarkeiten": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PersonInfoKontextErreichbarkeitDtoV2" }
+          },
+          "personenstatus": { "type": "string", "enum": ["Aktiv"], "nullable": true },
+          "gruppen": { "type": "array", "items": { "$ref": "#/components/schemas/PersonenInfoKontextGruppeDtoV2" } }
+        },
+        "required": ["id", "organisation", "rolle", "spshRolleId", "erreichbarkeiten", "personenstatus", "gruppen"]
+      },
+      "PersonInfoDtoV2": {
+        "type": "object",
+        "properties": {
+          "pid": { "type": "string" },
+          "person": { "$ref": "#/components/schemas/PersonInfoPersonDtoV2" },
+          "personenkontexte": { "type": "array", "items": { "$ref": "#/components/schemas/PersonInfoKontextDtoV2" } },
           "beziehungen": { "type": "array", "items": { "type": "object" } }
         },
         "required": ["pid", "person", "personenkontexte", "beziehungen"]

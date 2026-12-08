@@ -10,6 +10,7 @@ export interface SchuleCreationParams {
   name: string;
   dienststellenNr: string;
   schulform: Schulform;
+  emailAddress: string;
 }
 
 export class SchuleCreationViewPage {
@@ -18,6 +19,7 @@ export class SchuleCreationViewPage {
   private readonly ersatzSchuleOption: Locator = this.page.getByTestId('schulform-radio-button-1');
   private readonly dienststellenNrInputContainer: Locator = this.page.getByTestId('dienststellennummer-input');
   private readonly schulnameInputContainer: Locator = this.page.getByTestId('schulname-input');
+  private readonly emailAddressInputContainer: Locator = this.page.getByTestId('email-address-input');
   private readonly schuleVerwerfenButton: Locator = this.page.getByTestId('schule-creation-form-discard-button');
   private readonly schuleAnlegenButton: Locator = this.page.getByTestId('schule-creation-form-submit-button');
 
@@ -45,6 +47,10 @@ export class SchuleCreationViewPage {
 
     await schuleNameInput.waitFor({ state: 'visible' });
     await schuleNameInput.fill(params.name);
+
+    const emailAddressInput: Locator = this.emailAddressInputContainer.locator('input');
+    await emailAddressInput.waitFor({ state: 'visible' });
+    await emailAddressInput.fill(params.emailAddress);
 
     await this.schuleAnlegenButton.waitFor({ state: 'visible' });
     await this.schuleAnlegenButton.click();
@@ -75,6 +81,9 @@ export class SchuleCreationViewPage {
 
     await expect(this.page.getByText('3. Schulname eingeben', { exact: false })).toBeVisible();
     await expect(this.schulnameInputContainer).toBeVisible();
+
+    await expect(this.page.getByText('4. E-Mail-Adresse eingeben', { exact: false })).toBeVisible();
+    await expect(this.emailAddressInputContainer).toBeVisible();
 
     await expect(this.schuleVerwerfenButton).toBeVisible();
     await expect(this.schuleAnlegenButton).toBeVisible();
