@@ -18,4 +18,5 @@ export * from './PersonenkontextApi';
 export * from './ProviderApi';
 export * from './RolleApi';
 export * from './StatusApi';
+export * from './UserinfoApi';
 export * from './VidisApi';
