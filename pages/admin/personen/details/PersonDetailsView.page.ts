@@ -268,7 +268,22 @@ export class PersonDetailsViewPage {
     await this.buttonConfirmAddSchulzuordnung.click();
   }
 
-  public async addSoftwareToken(): Promise<void> {
+  public async addSoftwareTokenAndCloseDialog(): Promise<void> {
+    await this.addSoftwareToken();
+    await this.page.getByTestId('close-software-token-dialog-button').click();
+  }
+
+  public async addSoftwareTokenAndPrintQRCode(): Promise<void> {
+    await this.addSoftwareToken();
+    await expect(this.page.getByTestId('software-token-dialog-qr-code')).toBeVisible();
+
+    // this is ugly, but the official recommendation: https://playwright.dev/docs/dialogs#print-dialogs
+    await this.page.evaluate('(() => {window.waitForPrintDialog = new Promise(f => window.print = f);})()');
+    await this.page.getByTestId('print-software-token-dialog-button').click();
+    await this.page.waitForFunction('window.waitForPrintDialog');
+  }
+
+  private async addSoftwareToken(): Promise<void> {
     const dialogHeadline: Locator = this.page
       .getByTestId('two-factor-authentication-dialog')
       .getByTestId('layout-card-headline');
@@ -283,7 +298,6 @@ export class PersonDetailsViewPage {
     await waitForAPIResponse(this.page, '2fa-token/**/');
     await expect(dialogHeadline).toHaveText('Software-Token einrichten');
     await expect(this.page.getByTestId('software-token-dialog-text')).toHaveText('QR-Code scannen oder ausdrucken.');
-    await this.page.getByTestId('close-software-token-dialog-button').click();
   }
 
   public async resetSoftwareToken(): Promise<void> {
