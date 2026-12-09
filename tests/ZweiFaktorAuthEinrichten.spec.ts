@@ -243,7 +243,7 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
 
       await test.step('2FA Token einrichten', async () => {
         await personDetailsView.checkSections({ twoFactor: true });
-        await personDetailsView.addSoftwareToken();
+        await personDetailsView.addSoftwareTokenAndCloseDialog();
       });
 
       await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
@@ -276,7 +276,7 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
 
       await test.step('2FA Token einrichten', async () => {
         await personDetailsView.checkSections({ twoFactor: true });
-        await personDetailsView.addSoftwareToken();
+        await personDetailsView.addSoftwareTokenAndCloseDialog();
       });
 
       await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
@@ -308,11 +308,39 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
 
       await test.step('2FA Token einrichten', async () => {
         await personDetailsView.checkSections({ twoFactor: true });
-        await personDetailsView.addSoftwareToken();
+        await personDetailsView.addSoftwareTokenAndCloseDialog();
       });
 
       await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
         await personDetailsView.check2FASetup(true);
+      });
+    },
+  );
+
+  test(
+    '2FA Token einrichten und QR Code drucken für Lehrkraft',
+    { tag: [DEV, STAGE] },
+    async ({ page }: PlaywrightTestArgs) => {
+      const userInfoLehrer: UserInfo = await test.step('Testdaten: Lehrkraft anlegen', async () => {
+        const userInfo: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
+          organisationName: testschuleName,
+          rollenArt: typeLehrer,
+          serviceProviderNames: [email],
+        });
+        return userInfo;
+      });
+
+      const personManagementView: PersonManagementViewPage = new PersonManagementViewPage(page);
+
+      const personDetailsView: PersonDetailsViewPage = await test.step('Gesamtübersicht öffnen', async () => {
+        await gotoTargetURL(page, 'admin/personen');
+        await personManagementView.searchAndOpenGesamtuebersicht(userInfoLehrer.username);
+        return new PersonDetailsViewPage(page);
+      });
+
+      await test.step('2FA Token einrichten und drucken', async () => {
+        await personDetailsView.checkSections({ twoFactor: true });
+        await personDetailsView.addSoftwareTokenAndPrintQRCode();
       });
     },
   );
@@ -339,7 +367,7 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
       });
 
       await test.step('Token einrichten', async () => {
-        await personDetailsView.addSoftwareToken();
+        await personDetailsView.addSoftwareTokenAndCloseDialog();
       });
 
       await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
