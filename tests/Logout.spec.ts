@@ -20,6 +20,7 @@ const csrfToken: string = 'logout-regression-csrf-token';
 
 interface RecordedAuthRequests {
   csrfTokenRequests: Request[];
+  logoutCsrfTokenRequests: Request[];
   logoutRequests: Request[];
 }
 
@@ -30,6 +31,7 @@ async function mockLogoutBackend(
 ): Promise<RecordedAuthRequests> {
   let authenticated: boolean = initiallyAuthenticated;
   const csrfTokenRequests: Request[] = [];
+  const logoutCsrfTokenRequests: Request[] = [];
   const logoutRequests: Request[] = [];
   const schultraeger: OrganisationResponse = {
     id: '00000000-0000-4000-8000-000000000332',
@@ -114,6 +116,14 @@ async function mockLogoutBackend(
           json: authenticated ? { csrfToken } : { message: 'Unauthenticated' },
         });
         return;
+      case '/api/auth/logout/csrf-token':
+        logoutCsrfTokenRequests.push(request);
+        if (authenticated) {
+          await route.fulfill({ json: { csrfToken } });
+        } else {
+          await route.fulfill({ status: 204 });
+        }
+        return;
       case '/api/rolle/systemrechte':
         await route.fulfill({ json: [] });
         return;
@@ -141,7 +151,7 @@ async function mockLogoutBackend(
     }
   });
 
-  return { csrfTokenRequests, logoutRequests };
+  return { csrfTokenRequests, logoutCsrfTokenRequests, logoutRequests };
 }
 
 test.describe('Logout', () => {
@@ -196,30 +206,32 @@ test.describe('Logout', () => {
   });
 
   test('Direkter Aufruf von /logout meldet erst nach Bestätigung ab', { tag: [DEV, STAGE] }, async ({ page }) => {
-    const { csrfTokenRequests, logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, false);
+    const { logoutCsrfTokenRequests, logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, false);
     await page.goto('/logout');
     const logoutPage: LogoutViewPage = await new LogoutViewPage(page).waitForPageLoad();
 
     await expect(page).toHaveURL('/logout');
-    expect(csrfTokenRequests).toHaveLength(0);
+    expect(logoutCsrfTokenRequests).toHaveLength(0);
     expect(logoutRequests).toHaveLength(0);
 
     await logoutPage.confirmLogout();
 
     await expect(page).toHaveURL('/');
+    expect(logoutCsrfTokenRequests).toHaveLength(1);
     expect(logoutRequests).toHaveLength(1);
     expect(logoutRequests[0].method()).toBe('POST');
   });
 
   test('Logout lädt bei aktiver Sitzung ein fehlendes CSRF-Token nach', { tag: [DEV, STAGE] }, async ({ page }) => {
-    const { csrfTokenRequests, logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, true, true);
+    const { csrfTokenRequests, logoutCsrfTokenRequests, logoutRequests }: RecordedAuthRequests =
+      await mockLogoutBackend(page, true, true);
     await page.goto(schoolPath);
     await new SchuleEditViewPage(page).waitForPageLoad();
     expect(csrfTokenRequests).toHaveLength(1);
 
     await new HeaderPage(page).logout();
 
-    expect(csrfTokenRequests).toHaveLength(2);
+    expect(logoutCsrfTokenRequests).toHaveLength(1);
     expect(logoutRequests).toHaveLength(1);
     expect(new URLSearchParams(logoutRequests[0].postData() ?? '').get('csrfToken')).toBe(csrfToken);
   });
