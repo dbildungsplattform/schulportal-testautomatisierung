@@ -25,11 +25,15 @@ Empfohlen wird VS-Code
 
 ### API generieren
 
-Grundlage für die API-Generierung sind die Swagger Docs aus dem Backend. Das aktuellste Doc befindet sich auf main und kann über https://main.dev.spsh.dbildungsplattform.de/docs-json abgerufen werden.
+Grundlage für die API-Generierung sind die Swagger Docs aus dem Backend (`dbildungs-iam-server`). Der Generator liest sie live von `http://localhost:9090/docs-json` (siehe `inputSpec` in `openapitools.json`). Es gibt keine lokale Kopie der Spec.
 
-Das doc dann in die Datei base/api/openapispec.json einfügen (alles kopieren und alles überschreiben) und mit dem folgenden Befehl die Generierung ausführen:
+1. Java Runtime Environment lokal installieren.
+2. Das Backend lokal starten, sodass `http://localhost:9090/docs-json` erreichbar ist.
+3. Die Generierung ausführen:
 
 `npm run generate-api`
+
+Das Ergebnis wird nach `base/api/generated/` geschrieben.
 
 ### Tests lokal ausführen
 

@@ -143,9 +143,7 @@ npx playwright show-report
 | `npm run type-check` | Run TypeScript check (`tsc --noEmit`) |
 | `npm run format` | Format TypeScript files with Prettier |
 | `npm run check-format` | Check TypeScript formatting with Prettier |
-| `npm run format:spec` | Format `base/api/openapispec.json` |
-| `npm run check-format:spec` | Check formatting of `base/api/openapispec.json` |
-| `npm run generate-api` | Regenerate API client from configured OpenAPI source |
+| `npm run generate-api` | Regenerate API client from the running backend (`http://localhost:9090/docs-json`) |
 
 ### Playwright CLI
 
