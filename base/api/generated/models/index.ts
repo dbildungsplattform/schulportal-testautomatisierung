@@ -151,6 +151,7 @@ export * from './UpdateOrganisationBodyParams';
 export * from './UpdatePersonBodyParams';
 export * from './UpdateRolleBodyParams';
 export * from './UpdateServiceProviderBodyParams';
+export * from './UserExternalDataUserinfoResponse';
 export * from './UserExternalDataV2BodyParams';
 export * from './UserExternalDataV2PersonenkontextResponse';
 export * from './UserExternalDataV2Response';

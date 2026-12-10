@@ -13,6 +13,13 @@
  */
 
 import { exists, mapValues } from '../runtime';
+import type { PersonLockOccasion } from './PersonLockOccasion';
+import {
+    PersonLockOccasionFromJSON,
+    PersonLockOccasionFromJSONTyped,
+    PersonLockOccasionToJSON,
+} from './PersonLockOccasion';
+
 /**
  * 
  * @export
@@ -24,13 +31,13 @@ export interface UserLockParams {
      * @type {string}
      * @memberof UserLockParams
      */
-    personId: string | null;
+    personId: string;
     /**
      * 
      * @type {string}
      * @memberof UserLockParams
      */
-    lockedBy: string | null;
+    lockedBy: string;
     /**
      * 
      * @type {string}
@@ -45,10 +52,10 @@ export interface UserLockParams {
     lockedUntil: string | null;
     /**
      * 
-     * @type {string}
+     * @type {PersonLockOccasion}
      * @memberof UserLockParams
      */
-    lockOccasion: string | null;
+    lockOccasion: PersonLockOccasion;
 }
 
 /**
@@ -79,7 +86,7 @@ export function UserLockParamsFromJSONTyped(json: any, ignoreDiscriminator: bool
         'lockedBy': json['locked_by'],
         'createdAt': json['created_at'],
         'lockedUntil': json['locked_until'],
-        'lockOccasion': json['lock_occasion'],
+        'lockOccasion': PersonLockOccasionFromJSON(json['lock_occasion']),
     };
 }
 
@@ -96,7 +103,7 @@ export function UserLockParamsToJSON(value?: UserLockParams | null): any {
         'locked_by': value.lockedBy,
         'created_at': value.createdAt,
         'locked_until': value.lockedUntil,
-        'lock_occasion': value.lockOccasion,
+        'lock_occasion': PersonLockOccasionToJSON(value.lockOccasion),
     };
 }
 

@@ -16,6 +16,7 @@ apis/PersonenkontextApi.ts
 apis/ProviderApi.ts
 apis/RolleApi.ts
 apis/StatusApi.ts
+apis/UserinfoApi.ts
 apis/VidisApi.ts
 apis/index.ts
 index.ts
@@ -170,6 +171,7 @@ models/UpdateOrganisationBodyParams.ts
 models/UpdatePersonBodyParams.ts
 models/UpdateRolleBodyParams.ts
 models/UpdateServiceProviderBodyParams.ts
+models/UserExternalDataUserinfoResponse.ts
 models/UserExternalDataV2BodyParams.ts
 models/UserExternalDataV2PersonenkontextResponse.ts
 models/UserExternalDataV2Response.ts
