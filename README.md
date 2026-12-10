@@ -147,6 +147,11 @@ Since `.vscode/mcp.json` is ignored by Git, an example for the MCP config lies i
 
 **Usage:** In Copilot chat, reference a ticket by key (e.g. `SPSH-1234`) and Copilot will fetch the current ticket data via the MCP tool.
 
+**Write access:** `jira-mcp` has no read-only mode and also exposes tools that modify Jira (create/update/transition issues, comments, test cases). `AGENTS.md` instructs agents to use them only on explicit request and after confirmation, but this is a prompt-level guardrail, not a technical restriction. To enforce read-only access:
+- Disable the write tools in the Copilot chat tool picker (Configure Tools → `jira-mcp`).
+- Do not enable auto-approval for `jira-mcp` tools, so every call needs manual confirmation.
+- For strict enforcement, use a PAT of a Jira user that only has read permissions (a PAT inherits all permissions of its user).
+
 ## Umgebungen
 
 Die Default-Umgebung ist in der playwright.config.ts konfiguriert (dotenv.config)
