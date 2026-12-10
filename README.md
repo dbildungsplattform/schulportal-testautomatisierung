@@ -167,21 +167,28 @@ ln -s ../AGENTS.md copilot-instructions.md
 
 
 ### Jira MCP server
-A Jira MCP server is configured in `.vscode/mcp.json` using [mcp-atlassian](https://github.com/sooperset/mcp-atlassian). It runs in read-only mode and gives Copilot direct access to ticket data without leaving the editor.
+A Jira MCP server is configured in `.vscode/mcp.json` using Dataport's [jira-mcp](https://git.dataport.de/dsaitools/dpaircoder/jira-mcp). It gives Copilot direct access to ticket data without leaving the editor.
 
-Since the .vscode folder is ignored by Git, an example for the MCP config lies in `.mcp.json.example`. Copy this example to your .vscode folder.
+Since `.vscode/mcp.json` is ignored by Git, an example for the MCP config lies in `.vscode/mcp.json.example`. Copy this example to your .vscode folder.
 
 **Setup:**
-1. Create `.env.mcp` in the workspace root (ignored by Git).
-2. Populate it with Jira URL and your Jira PAT (Personal Access Token):
+1. Clone [jira-mcp](https://git.dataport.de/dsaitools/dpaircoder/jira-mcp) repository locally
+2. move to cloned folder and run `poetry install`
+3. copy environment variable file `cp .env.example .env`
+4. Populate it with Jira URL and your Jira PAT (Personal Access Token):
   ```
   JIRA_URL=https://jira.example.com
-  JIRA_PERSONAL_TOKEN=your_personal_access_token_here
+  JIRA_PAT=your_personal_access_token_here
   ```
-3. Install `uvx` locally on your system, if not present.
-4. Start the MCP server
+5. navigate to this repo and copy mcp.json to .vscode folder `cp .vscode/mcp.json.example .vscode/mcp.json`
+6. Start the MCP server in VS Code -> Ctrl+Shift+P -> MCP: List Servers -> jira-mcp
 
-**Usage:** In Agent mode only, reference a ticket by key (e.g. `SPSH-1234`) and Copilot will fetch the current ticket data via the MCP tool.
+**Usage:** In Copilot chat, reference a ticket by key (e.g. `SPSH-1234`) and Copilot will fetch the current ticket data via the MCP tool.
+
+**Write access:** `jira-mcp` has no read-only mode and also exposes tools that modify Jira (create/update/transition issues, comments, test cases). `AGENTS.md` instructs agents to use them only on explicit request and after confirmation, but this is a prompt-level guardrail, not a technical restriction. To enforce read-only access:
+- Disable the write tools in the Copilot chat tool picker (Configure Tools → `jira-mcp`).
+- Do not enable auto-approval for `jira-mcp` tools, so every call needs manual confirmation.
+- For strict enforcement, use a PAT of a Jira user that only has read permissions (a PAT inherits all permissions of its user).
 
 ## Umgebungen
 
