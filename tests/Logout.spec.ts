@@ -11,15 +11,26 @@ import {
 import { DEV, STAGE } from '../base/tags';
 import { SchuleEditViewPage } from '../pages/admin/organisationen/schulen/SchuleEditView.page';
 import { HeaderPage } from '../pages/components/Header.page';
+import { LogoutViewPage } from '../pages/LogoutView.page';
 import { UnknownUserErrorViewPage } from '../pages/UnknownUserErrorView.page';
 
 const schoolId: string = '00000000-0000-4000-8000-000000000331';
 const schoolPath: string = `/admin/schulen/${schoolId}/edit`;
+const csrfToken: string = 'logout-regression-csrf-token';
 
-async function mockLogoutBackend(page: Page, initiallyAuthenticated: boolean): Promise<Request[]> {
+interface RecordedAuthRequests {
+  csrfTokenRequests: Request[];
+  logoutRequests: Request[];
+}
+
+async function mockLogoutBackend(
+  page: Page,
+  initiallyAuthenticated: boolean,
+  failFirstCsrfTokenRequest: boolean = false,
+): Promise<RecordedAuthRequests> {
   let authenticated: boolean = initiallyAuthenticated;
+  const csrfTokenRequests: Request[] = [];
   const logoutRequests: Request[] = [];
-  const csrfToken: string = 'logout-regression-csrf-token';
   const schultraeger: OrganisationResponse = {
     id: '00000000-0000-4000-8000-000000000332',
     administriertVon: null,
@@ -93,6 +104,11 @@ async function mockLogoutBackend(page: Page, initiallyAuthenticated: boolean): P
         });
         return;
       case '/api/auth/csrf-token':
+        csrfTokenRequests.push(request);
+        if (failFirstCsrfTokenRequest && csrfTokenRequests.length === 1) {
+          await route.fulfill({ status: 500, json: { message: 'CSRF token temporarily unavailable' } });
+          return;
+        }
         await route.fulfill({
           status: authenticated ? 200 : 401,
           json: authenticated ? { csrfToken } : { message: 'Unauthenticated' },
@@ -125,12 +141,12 @@ async function mockLogoutBackend(page: Page, initiallyAuthenticated: boolean): P
     }
   });
 
-  return logoutRequests;
+  return { csrfTokenRequests, logoutRequests };
 }
 
 test.describe('Logout', () => {
   test('Abgebrochener Logout erhält ungespeicherte Änderungen', { tag: [DEV, STAGE] }, async ({ page }) => {
-    const logoutRequests: Request[] = await mockLogoutBackend(page, true);
+    const { logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, true);
     let pendingRootRequest: Route | undefined;
     await page.route('**/api/organisationen/root/children', (route: Route): void => {
       pendingRootRequest = route;
@@ -169,7 +185,7 @@ test.describe('Logout', () => {
   });
 
   test('Unbekannter Benutzer kann sich ohne CSRF-Token abmelden', { tag: [DEV, STAGE] }, async ({ page }) => {
-    const logoutRequests: Request[] = await mockLogoutBackend(page, false);
+    const { logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, false);
     await page.goto('/login-error');
     const errorPage: UnknownUserErrorViewPage = await new UnknownUserErrorViewPage(page).waitForPageLoad();
 
@@ -177,5 +193,34 @@ test.describe('Logout', () => {
 
     expect(logoutRequests).toHaveLength(1);
     expect(new URLSearchParams(logoutRequests[0].postData() ?? '').has('csrfToken')).toBe(false);
+  });
+
+  test('Direkter Aufruf von /logout meldet erst nach Bestätigung ab', { tag: [DEV, STAGE] }, async ({ page }) => {
+    const { csrfTokenRequests, logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, false);
+    await page.goto('/logout');
+    const logoutPage: LogoutViewPage = await new LogoutViewPage(page).waitForPageLoad();
+
+    await expect(page).toHaveURL('/logout');
+    expect(csrfTokenRequests).toHaveLength(0);
+    expect(logoutRequests).toHaveLength(0);
+
+    await logoutPage.confirmLogout();
+
+    await expect(page).toHaveURL('/');
+    expect(logoutRequests).toHaveLength(1);
+    expect(logoutRequests[0].method()).toBe('POST');
+  });
+
+  test('Logout lädt bei aktiver Sitzung ein fehlendes CSRF-Token nach', { tag: [DEV, STAGE] }, async ({ page }) => {
+    const { csrfTokenRequests, logoutRequests }: RecordedAuthRequests = await mockLogoutBackend(page, true, true);
+    await page.goto(schoolPath);
+    await new SchuleEditViewPage(page).waitForPageLoad();
+    expect(csrfTokenRequests).toHaveLength(1);
+
+    await new HeaderPage(page).logout();
+
+    expect(csrfTokenRequests).toHaveLength(2);
+    expect(logoutRequests).toHaveLength(1);
+    expect(new URLSearchParams(logoutRequests[0].postData() ?? '').get('csrfToken')).toBe(csrfToken);
   });
 });
