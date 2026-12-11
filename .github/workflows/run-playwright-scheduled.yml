@@ -40,9 +40,9 @@ jobs:
     uses: ./.github/workflows/run-playwright.yml
     with:
       frontendHostname: main.dev.spsh.dbildungsplattform.de
-      tag: dev
+      test_tag: dev
       browser: ${{ inputs.browser }}
-      playwright_branch: main
+      playwright_git_ref: main
       send_notifications: true
     secrets:
       USER: ${{ secrets.USER }}
