@@ -39,12 +39,6 @@ export interface CreateOrganisationBodyParams {
      */
     administriertVon: string;
     /**
-     * 
-     * @type {string}
-     * @memberof CreateOrganisationBodyParams
-     */
-    zugehoerigZu: string;
-    /**
      * Only allowed for SCHULE. Required when creating a SCHULE.
      * @type {string}
      * @memberof CreateOrganisationBodyParams
@@ -94,7 +88,6 @@ export interface CreateOrganisationBodyParams {
 export function instanceOfCreateOrganisationBodyParams(value: object): boolean {
     let isInstance = true;
     isInstance = isInstance && "administriertVon" in value;
-    isInstance = isInstance && "zugehoerigZu" in value;
     isInstance = isInstance && "name" in value;
     isInstance = isInstance && "typ" in value;
 
@@ -112,7 +105,6 @@ export function CreateOrganisationBodyParamsFromJSONTyped(json: any, ignoreDiscr
     return {
         
         'administriertVon': json['administriertVon'],
-        'zugehoerigZu': json['zugehoerigZu'],
         'kennung': !exists(json, 'kennung') ? undefined : json['kennung'],
         'name': json['name'],
         'namensergaenzung': !exists(json, 'namensergaenzung') ? undefined : json['namensergaenzung'],
@@ -133,7 +125,6 @@ export function CreateOrganisationBodyParamsToJSON(value?: CreateOrganisationBod
     return {
         
         'administriertVon': value.administriertVon,
-        'zugehoerigZu': value.zugehoerigZu,
         'kennung': value.kennung,
         'name': value.name,
         'namensergaenzung': value.namensergaenzung,

@@ -160,7 +160,6 @@ export async function createSchule(page: Page, name: string, kennung?: string, e
     const traegerId: string = await getOrganisationId(page, oeffentlichLandSH);
     const createOrganisationBodyParams: CreateOrganisationBodyParams = {
       administriertVon: traegerId,
-      zugehoerigZu: traegerId,
       name: name,
       kennung: kennung ?? generateDienststellenNr(),
       emailAdress: emailAddress,
@@ -188,7 +187,6 @@ export async function createKlasse(page: Page, schuleId: string, name: string): 
   try {
     const createOrganisationBodyParams: CreateOrganisationBodyParams = {
       administriertVon: schuleId,
-      zugehoerigZu: schuleId,
       name: name,
       typ: OrganisationsTyp.Klasse,
     };
