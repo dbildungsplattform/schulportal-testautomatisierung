@@ -57,6 +57,21 @@ export interface AuthApiInterface {
     authenticationControllerGetCsrfToken(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CsrfTokenResponse>;
 
     /**
+     * Returns the token required by POST /auth/logout, including for unauthenticated sessions that still hold a token.
+     * @summary Get the current session CSRF token for logout
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApiInterface
+     */
+    authenticationControllerGetLogoutCsrfTokenRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CsrfTokenResponse>>;
+
+    /**
+     * Returns the token required by POST /auth/logout, including for unauthenticated sessions that still hold a token.
+     * Get the current session CSRF token for logout
+     */
+    authenticationControllerGetLogoutCsrfToken(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CsrfTokenResponse>;
+
+    /**
      * 
      * @summary Info about logged in user.
      * @param {*} [options] Override http request option.
@@ -86,7 +101,7 @@ export interface AuthApiInterface {
     authenticationControllerLogin(requestParameters: AuthenticationControllerLoginRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
-     * 
+     * Authenticated or CSRF-token-bearing sessions require a valid CSRF token in the X-CSRF-Token header or csrfToken form field.
      * @summary Used to log out the current user.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -95,6 +110,7 @@ export interface AuthApiInterface {
     authenticationControllerLogoutRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
 
     /**
+     * Authenticated or CSRF-token-bearing sessions require a valid CSRF token in the X-CSRF-Token header or csrfToken form field.
      * Used to log out the current user.
      */
     authenticationControllerLogout(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
@@ -147,6 +163,34 @@ export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
      */
     async authenticationControllerGetCsrfToken(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CsrfTokenResponse> {
         const response = await this.authenticationControllerGetCsrfTokenRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Returns the token required by POST /auth/logout, including for unauthenticated sessions that still hold a token.
+     * Get the current session CSRF token for logout
+     */
+    async authenticationControllerGetLogoutCsrfTokenRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CsrfTokenResponse>> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        const response = await this.request({
+            path: `/api/auth/logout/csrf-token`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => CsrfTokenResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Returns the token required by POST /auth/logout, including for unauthenticated sessions that still hold a token.
+     * Get the current session CSRF token for logout
+     */
+    async authenticationControllerGetLogoutCsrfToken(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CsrfTokenResponse> {
+        const response = await this.authenticationControllerGetLogoutCsrfTokenRaw(initOverrides);
         return await response.value();
     }
 
@@ -219,6 +263,7 @@ export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
     }
 
     /**
+     * Authenticated or CSRF-token-bearing sessions require a valid CSRF token in the X-CSRF-Token header or csrfToken form field.
      * Used to log out the current user.
      */
     async authenticationControllerLogoutRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
@@ -241,7 +286,7 @@ export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
 
         const response = await this.request({
             path: `/api/auth/logout`,
-            method: 'GET',
+            method: 'POST',
             headers: headerParameters,
             query: queryParameters,
         }, initOverrides);
@@ -250,6 +295,7 @@ export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
     }
 
     /**
+     * Authenticated or CSRF-token-bearing sessions require a valid CSRF token in the X-CSRF-Token header or csrfToken form field.
      * Used to log out the current user.
      */
     async authenticationControllerLogout(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
