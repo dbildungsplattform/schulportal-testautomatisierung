@@ -148,52 +148,102 @@ export async function freshLoginPage(page: Page): Promise<LoginViewPage> {
   return (await FromAnywhere(page).start()).navigateToLogin();
 }
 
-interface CreatePersonParams {
+interface CreatePersonBaseParams {
   organisationId: string;
-  rolleId: string;
   familienname?: string;
   vorname?: string;
   koPersNr?: string;
-  klasseId?: string;
   merkmalNames?: Set<RollenMerkmal>;
+}
+
+interface CreatePersonParams extends CreatePersonBaseParams {
+  rolleId: string;
+  klasseId?: string;
   secondaryRolleId?: string;
 }
 
-export async function createPerson(page: Page, params: CreatePersonParams): Promise<UserInfo> {
+interface LernRolleKlasseZuordnung {
+  klasseId: string;
+  rolleId: string;
+}
+
+type Personenkontexte = DbiamCreatePersonWithPersonenkontexteBodyParams['createPersonenkontexte'];
+
+function buildCreatePersonenkontexte(params: CreatePersonParams): Personenkontexte {
+  const { organisationId, rolleId, klasseId, secondaryRolleId } = params;
+
+  const createPersonenkontexte: Personenkontexte = [
+    {
+      organisationId,
+      rolleId,
+    },
+  ];
+
+  if (klasseId) {
+    createPersonenkontexte.push({
+      organisationId: klasseId,
+      rolleId,
+    });
+  }
+
+  if (secondaryRolleId) {
+    createPersonenkontexte.push({
+      organisationId,
+      rolleId: secondaryRolleId,
+    });
+    if (klasseId) {
+      createPersonenkontexte.push({
+        organisationId: klasseId,
+        rolleId: secondaryRolleId,
+      });
+    }
+  }
+
+  return createPersonenkontexte;
+}
+
+function buildCreatePersonenkontexteForLernRollen(
+  organisationId: string,
+  lernRolleKlassen: LernRolleKlasseZuordnung[],
+): Personenkontexte {
+  if (lernRolleKlassen.length === 0) {
+    throw new Error('At least one Lern-Rolle/Klasse tuple is required.');
+  }
+
+  const rolleIdsWithSchulkontext: Set<string> = new Set<string>();
+  const createPersonenkontexte: Personenkontexte = [];
+
+  for (const lernRolleKlasse of lernRolleKlassen) {
+    if (!rolleIdsWithSchulkontext.has(lernRolleKlasse.rolleId)) {
+      createPersonenkontexte.push({
+        organisationId,
+        rolleId: lernRolleKlasse.rolleId,
+      });
+      rolleIdsWithSchulkontext.add(lernRolleKlasse.rolleId);
+    }
+
+    createPersonenkontexte.push({
+      organisationId: lernRolleKlasse.klasseId,
+      rolleId: lernRolleKlasse.rolleId,
+    });
+  }
+
+  return createPersonenkontexte;
+}
+
+async function createPersonWithContexts(
+  page: Page,
+  params: CreatePersonBaseParams,
+  createPersonenkontexte: Personenkontexte,
+): Promise<UserInfo> {
   try {
-    const { organisationId, rolleId, familienname, vorname, koPersNr, klasseId, merkmalNames, secondaryRolleId } =
-      params;
+    const { familienname, vorname, koPersNr, merkmalNames } = params;
 
     const createPersonBodyParams: DbiamCreatePersonWithPersonenkontexteBodyParams = {
       familienname: familienname || generateNachname(),
       vorname: vorname || generateVorname(),
-      createPersonenkontexte: [
-        {
-          organisationId: organisationId,
-          rolleId: rolleId,
-        },
-      ],
+      createPersonenkontexte,
     };
-
-    if (klasseId) {
-      createPersonBodyParams.createPersonenkontexte.push({
-        organisationId: klasseId,
-        rolleId: rolleId,
-      });
-    }
-
-    if (secondaryRolleId) {
-      createPersonBodyParams.createPersonenkontexte.push({
-        organisationId: organisationId,
-        rolleId: secondaryRolleId,
-      });
-      if (klasseId) {
-        createPersonBodyParams.createPersonenkontexte.push({
-          organisationId: klasseId,
-          rolleId: secondaryRolleId,
-        });
-      }
-    }
 
     if (koPersNr) {
       createPersonBodyParams.personalnummer = koPersNr;
@@ -226,37 +276,34 @@ export async function createPerson(page: Page, params: CreatePersonParams): Prom
   }
 }
 
-export async function createUserWithLernRollenInDifferentKlassen(
-  page: Page,
-  schuleId: string,
-  primaryRolleId: string,
-  secondaryRolleId: string,
-  primaryKlasseId: string,
-  secondaryKlasseId: string,
-): Promise<UserInfo> {
-  try {
-    const personenkontextApi: PersonenkontextApi = constructPersonenkontextApi(page);
-    const response: ApiResponse<DBiamPersonResponse> =
-      await personenkontextApi.dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRaw({
-        dbiamCreatePersonWithPersonenkontexteBodyParams: {
-          familienname: generateNachname(),
-          vorname: generateVorname(),
-          createPersonenkontexte: [
-            { organisationId: schuleId, rolleId: primaryRolleId },
-            { organisationId: primaryKlasseId, rolleId: primaryRolleId },
-            { organisationId: schuleId, rolleId: secondaryRolleId },
-            { organisationId: secondaryKlasseId, rolleId: secondaryRolleId },
-          ],
-        },
-      });
-    expect(response.raw.status).toBe(201);
-    const createdPerson: DBiamPersonResponse = await response.value();
+export async function createPerson(page: Page, params: CreatePersonParams): Promise<UserInfo> {
+  return createPersonWithContexts(page, params, buildCreatePersonenkontexte(params));
+}
 
-    return toUserInfo(createdPerson);
-  } catch (error) {
-    console.error('[ERROR] createUserWithLernRollenInDifferentKlassen failed:', error);
-    throw error;
-  }
+interface CreateUserWithLernRollenInKlassenParams {
+  schuleId: string;
+  lernRolleKlassen: LernRolleKlasseZuordnung[];
+  familienname?: string;
+  vorname?: string;
+}
+
+export async function createUserWithLernRollenInKlassen(
+  page: Page,
+  params: CreateUserWithLernRollenInKlassenParams,
+): Promise<UserInfo> {
+  const createPersonenkontexte: Personenkontexte = buildCreatePersonenkontexteForLernRollen(
+    params.schuleId,
+    params.lernRolleKlassen,
+  );
+  return createPersonWithContexts(
+    page,
+    {
+      organisationId: params.schuleId,
+      familienname: params.familienname,
+      vorname: params.vorname,
+    },
+    createPersonenkontexte,
+  );
 }
 
 export async function createPersonWithPersonenkontext(
@@ -267,7 +314,6 @@ export async function createPersonWithPersonenkontext(
   familienname?: string,
   koPersNr?: string,
 ): Promise<UserInfo> {
-  // Organisation wird nicht angelegt, da diese zur Zeit nicht gelöscht werden kann
   const organisationId: string = await getOrganisationId(page, organisationName);
   const rolleId: string = await getRolleId(page, rolleName);
   const userInfo: UserInfo = await createPerson(page, {
@@ -280,8 +326,17 @@ export async function createPersonWithPersonenkontext(
   return userInfo;
 }
 
-interface CreateRolleAndPersonWithPersonenkontextParams {
-  organisationName: string;
+type OrganisationReferenceParams =
+  | {
+      organisationId: string;
+      organisationName?: never;
+    }
+  | {
+      organisationName: string;
+      organisationId?: never;
+    };
+
+type CreateRolleAndPersonWithPersonenkontextParams = OrganisationReferenceParams & {
   rollenArt: RollenArt;
   serviceProviderNames?: string[];
   rollenName?: string;
@@ -291,14 +346,18 @@ interface CreateRolleAndPersonWithPersonenkontextParams {
   koPersNr?: string;
   rollenMerkmalNamen?: Set<RollenMerkmal>;
   systemrechte?: Set<RollenSystemRechtEnum>;
-}
+};
 
 export async function createRolleAndPersonWithPersonenkontext(
   page: Page,
   params: CreateRolleAndPersonWithPersonenkontextParams,
 ): Promise<UserInfo> {
-  // Organisation wird nicht angelegt, da diese zur Zeit nicht gelöscht werden kann
-  const organisationId: string = await getOrganisationId(page, params.organisationName);
+  const organisationId: string = params.organisationId ?? (await getOrganisationId(page, params.organisationName));
+  const organisationLabel: string = params.organisationName ?? organisationId;
+
+  if (params.rollenArt === RollenArt.Lern && !params.klasseId) {
+    throw new Error('Creating Schüler requires a Schule and at least one Klasse (klasseId is required).');
+  }
 
   let serviceProviderIds = new Set<string>();
   if (params.serviceProviderNames && params.serviceProviderNames.length > 0) {
@@ -314,7 +373,7 @@ export async function createRolleAndPersonWithPersonenkontext(
     );
     if (missingServiceProviderNames.length > 0) {
       throw new Error(
-        `The following service providers were not found in the organization ${params.organisationName}: ${missingServiceProviderNames.join(
+        `The following service providers were not found in the organization ${organisationLabel}: ${missingServiceProviderNames.join(
           ', ',
         )}`,
       );

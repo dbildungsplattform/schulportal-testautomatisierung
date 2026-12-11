@@ -115,22 +115,23 @@ let admin: UserInfo;
 
           admin = await createPersonWithPersonenkontext(page, organisationsName, rolleName);
 
-          const klasseId: string = await test.step(`Klasse anlegen`, async () => {
-            klasseParams = {
-              schulname: testschuleName,
-              klassenname: generateKlassenname(),
-              schulNr: testschuleDstNr,
-            };
-            const organisationId: string = await getOrganisationId(page, klasseParams.schulname);
-            const klasseId: string = await createKlasse(page, organisationId, klasseParams.klassenname);
-            return klasseId;
-          });
+          const klasseSetup: { organisationId: string; klasseId: string } =
+            await test.step(`Klasse anlegen`, async () => {
+              klasseParams = {
+                schulname: testschuleName,
+                klassenname: generateKlassenname(),
+                schulNr: testschuleDstNr,
+              };
+              const organisationId: string = await getOrganisationId(page, klasseParams.schulname);
+              const klasseId: string = await createKlasse(page, organisationId, klasseParams.klassenname);
+              return { organisationId, klasseId };
+            });
 
           await test.step(`Schüler anlegen`, async () => {
             await createRolleAndPersonWithPersonenkontext(page, {
-              organisationName: klasseParams.schulname,
+              organisationId: klasseSetup.organisationId,
               rollenArt: typeSchueler,
-              klasseId,
+              klasseId: klasseSetup.klasseId,
             });
           });
 

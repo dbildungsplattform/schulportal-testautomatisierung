@@ -4,7 +4,6 @@ import { createKlasse, createSchule, getOrganisationId } from '../../base/api/or
 import {
   addOrganisationenToPerson,
   createPerson,
-  createPersonWithPersonenkontext,
   createRolleAndPersonWithPersonenkontext,
   UserInfo,
 } from '../../base/api/personApi';
@@ -73,7 +72,7 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
 
         // Zwei Schüler mit jeweils eigener Lern-Rolle in Klasse 1 anlegen
         schueler1 = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: schuleName,
+          organisationId: schuleId,
           rollenArt: typeSchueler,
           familienname: generateNachname(),
           vorname: generateVorname(),
@@ -83,7 +82,7 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
         });
 
         schueler2 = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: schuleName,
+          organisationId: schuleId,
           rollenArt: typeSchueler,
           familienname: generateNachname(),
           vorname: generateVorname(),
@@ -93,7 +92,8 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
         });
 
         // Schuladmin (1 Schule) anlegen
-        const admin: UserInfo = await createPersonWithPersonenkontext(page, schuleName, schuladminOeffentlichRolle);
+        const schuladminRolleId: string = await getRolleId(page, schuladminOeffentlichRolle);
+        const admin: UserInfo = await createPerson(page, { organisationId: schuleId, rolleId: schuladminRolleId });
 
         // Als Schuladmin neu anmelden (inkl. Passwortwechsel)
         const landingPage: LandingViewPage = await personManagementViewPage.getHeader().logout();
@@ -202,7 +202,7 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
 
         // Zwei Schüler mit jeweils eigener Lern-Rolle in der Quellklasse anlegen
         schueler1 = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: schuleName,
+          organisationId: schuleId,
           rollenArt: typeSchueler,
           familienname: generateNachname(),
           vorname: generateVorname(),
@@ -212,7 +212,7 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
         });
 
         schueler2 = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: schuleName,
+          organisationId: schuleId,
           rollenArt: typeSchueler,
           familienname: generateNachname(),
           vorname: generateVorname(),
@@ -239,8 +239,8 @@ test.describe(`Mehrfachbearbeitung Rolle zuordnen: Umgebung: ${process.env.ENV}:
         });
 
         // Schuladmin mit 2 Schulen anlegen
-        const admin: UserInfo = await createPersonWithPersonenkontext(page, schuleName, schuladminOeffentlichRolle);
         const schuladminRolleId: string = await getRolleId(page, schuladminOeffentlichRolle);
+        const admin: UserInfo = await createPerson(page, { organisationId: schuleId, rolleId: schuladminRolleId });
         await addOrganisationenToPerson(
           page,
           admin.personId,
