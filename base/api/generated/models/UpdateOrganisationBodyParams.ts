@@ -13,19 +13,6 @@
  */
 
 import { exists, mapValues } from '../runtime';
-import type { OrganisationsTyp } from './OrganisationsTyp';
-import {
-    OrganisationsTypFromJSON,
-    OrganisationsTypFromJSONTyped,
-    OrganisationsTypToJSON,
-} from './OrganisationsTyp';
-import type { TraegerschaftTyp } from './TraegerschaftTyp';
-import {
-    TraegerschaftTypFromJSON,
-    TraegerschaftTypFromJSONTyped,
-    TraegerschaftTypToJSON,
-} from './TraegerschaftTyp';
-
 /**
  * 
  * @export
@@ -37,55 +24,19 @@ export interface UpdateOrganisationBodyParams {
      * @type {string}
      * @memberof UpdateOrganisationBodyParams
      */
-    administriertVon: string;
+    name?: string;
     /**
-     * 
-     * @type {string}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    zugehoerigZu: string;
-    /**
-     * Only allowed for SCHULE. Required when creating a SCHULE.
-     * @type {string}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    kennung?: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    name: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    namensergaenzung?: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    kuerzel?: string;
-    /**
-     * 
-     * @type {OrganisationsTyp}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    typ: OrganisationsTyp;
-    /**
-     * 
-     * @type {TraegerschaftTyp}
-     * @memberof UpdateOrganisationBodyParams
-     */
-    traegerschaft?: TraegerschaftTyp;
-    /**
-     * 
+     * School email address; send an empty string to clear it.
      * @type {string}
      * @memberof UpdateOrganisationBodyParams
      */
     emailAdress?: string;
+    /**
+     * The expected version of the organisation.
+     * @type {number}
+     * @memberof UpdateOrganisationBodyParams
+     */
+    version?: number;
 }
 
 /**
@@ -93,10 +44,6 @@ export interface UpdateOrganisationBodyParams {
  */
 export function instanceOfUpdateOrganisationBodyParams(value: object): boolean {
     let isInstance = true;
-    isInstance = isInstance && "administriertVon" in value;
-    isInstance = isInstance && "zugehoerigZu" in value;
-    isInstance = isInstance && "name" in value;
-    isInstance = isInstance && "typ" in value;
 
     return isInstance;
 }
@@ -111,15 +58,9 @@ export function UpdateOrganisationBodyParamsFromJSONTyped(json: any, ignoreDiscr
     }
     return {
         
-        'administriertVon': json['administriertVon'],
-        'zugehoerigZu': json['zugehoerigZu'],
-        'kennung': !exists(json, 'kennung') ? undefined : json['kennung'],
-        'name': json['name'],
-        'namensergaenzung': !exists(json, 'namensergaenzung') ? undefined : json['namensergaenzung'],
-        'kuerzel': !exists(json, 'kuerzel') ? undefined : json['kuerzel'],
-        'typ': OrganisationsTypFromJSON(json['typ']),
-        'traegerschaft': !exists(json, 'traegerschaft') ? undefined : TraegerschaftTypFromJSON(json['traegerschaft']),
+        'name': !exists(json, 'name') ? undefined : json['name'],
         'emailAdress': !exists(json, 'emailAdress') ? undefined : json['emailAdress'],
+        'version': !exists(json, 'version') ? undefined : json['version'],
     };
 }
 
@@ -132,15 +73,9 @@ export function UpdateOrganisationBodyParamsToJSON(value?: UpdateOrganisationBod
     }
     return {
         
-        'administriertVon': value.administriertVon,
-        'zugehoerigZu': value.zugehoerigZu,
-        'kennung': value.kennung,
         'name': value.name,
-        'namensergaenzung': value.namensergaenzung,
-        'kuerzel': value.kuerzel,
-        'typ': OrganisationsTypToJSON(value.typ),
-        'traegerschaft': TraegerschaftTypToJSON(value.traegerschaft),
         'emailAdress': value.emailAdress,
+        'version': value.version,
     };
 }
 
