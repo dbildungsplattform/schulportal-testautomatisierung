@@ -49,12 +49,6 @@ export interface OrganisationResponse {
      * @type {string}
      * @memberof OrganisationResponse
      */
-    zugehoerigZu: string | null;
-    /**
-     * 
-     * @type {string}
-     * @memberof OrganisationResponse
-     */
     kennung: string | null;
     /**
      * 
@@ -113,7 +107,6 @@ export function instanceOfOrganisationResponse(value: object): boolean {
     let isInstance = true;
     isInstance = isInstance && "id" in value;
     isInstance = isInstance && "administriertVon" in value;
-    isInstance = isInstance && "zugehoerigZu" in value;
     isInstance = isInstance && "kennung" in value;
     isInstance = isInstance && "name" in value;
     isInstance = isInstance && "namensergaenzung" in value;
@@ -139,7 +132,6 @@ export function OrganisationResponseFromJSONTyped(json: any, ignoreDiscriminator
         
         'id': json['id'],
         'administriertVon': json['administriertVon'],
-        'zugehoerigZu': json['zugehoerigZu'],
         'kennung': json['kennung'],
         'name': json['name'],
         'namensergaenzung': json['namensergaenzung'],
@@ -163,7 +155,6 @@ export function OrganisationResponseToJSON(value?: OrganisationResponse | null):
         
         'id': value.id,
         'administriertVon': value.administriertVon,
-        'zugehoerigZu': value.zugehoerigZu,
         'kennung': value.kennung,
         'name': value.name,
         'namensergaenzung': value.namensergaenzung,

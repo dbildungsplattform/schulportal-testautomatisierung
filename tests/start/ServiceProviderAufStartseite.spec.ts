@@ -62,7 +62,6 @@ test.describe('ServiceProvider auf Startseite', () => {
               name: generateSchulname(),
               typ: organisationsTyp,
               administriertVon: traegerId,
-              zugehoerigZu: traegerId,
             });
           }
           const klasseId: string | null =

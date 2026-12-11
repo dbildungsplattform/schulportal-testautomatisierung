@@ -69,7 +69,6 @@ models/ManageableServiceProviderResponse.ts
 models/ManageableServiceProviderSimpleListEntryResponse.ts
 models/MeldungResponse.ts
 models/OperationContext.ts
-models/OrganisationByIdBodyParams.ts
 models/OrganisationByNameBodyParams.ts
 models/OrganisationControllerFindOrganizations200Response.ts
 models/OrganisationControllerFindOrganizations200ResponseAllOf.ts
