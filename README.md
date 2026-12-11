@@ -25,13 +25,51 @@ Empfohlen wird VS-Code
 
 ### API generieren
 
-Grundlage für die API-Generierung sind die Swagger Docs aus dem Backend. Das aktuellste Doc befindet sich auf main und kann über https://main.dev.spsh.dbildungsplattform.de/docs-json abgerufen werden.
+Grundlage für die API-Generierung sind die Swagger Docs aus dem Backend (`dbildungs-iam-server`). Der Generator liest sie live von `http://localhost:9090/docs-json` (siehe `inputSpec` in `openapitools.json`). Es gibt keine lokale Kopie der Spec.
 
-Das doc dann in die Datei base/api/openapispec.json einfügen (alles kopieren und alles überschreiben) und mit dem folgenden Befehl die Generierung ausführen:
+1. Java Runtime Environment lokal installieren.
+2. Das Backend lokal starten, sodass `http://localhost:9090/docs-json` erreichbar ist.
+3. Die Generierung ausführen:
 
 `npm run generate-api`
 
+Das Ergebnis wird nach `base/api/generated/` geschrieben.
+
 ### Tests lokal ausführen
+
+#### Gegen das lokal gestartete Entwicklungssystem testen
+
+Nach der Installation der npm-Abhängigkeiten und Playwright-Browser (siehe oben):
+
+1. Das lokale Entwicklungssystem muss bereits laufen: Client unter `https://localhost:8099/`, Backend, Keycloak und die benötigten Dienste. Die Tests starten diese Dienste nicht selbst.
+2. Auch privacyIDEA muss erreichbar und eingerichtet sein: Das globale Setup legt Test-Admins an und richtet für diese automatisch 2FA ein, auch bei Auswahl der Dev-Tests.
+3. Lege im Root dieses Testprojekts eine `.env` mit folgenden Werten an:
+
+```env
+FRONTEND_URL=https://localhost:8099/
+USER=ssuperadmin
+PW="<Passwort des lokalen Dev-Seed-Benutzers>"
+```
+
+Das Passwort für `ssuperadmin` steht im Backend-Projekt in [02_person.json](https://github.com/dbildungsplattform/dbildungs-iam-server/blob/main/seeding/dev/01/02_person.json).
+Die `.env` ist von Git ausgeschlossen. Falls der initiale Login-Benutzer bereits 2FA verwendet, ergänze dessen `OTP_SEED_B32`.
+
+Die Konfiguration lädt zuerst `.env.dev` und danach `.env`. Werte aus `.env` überschreiben auch bereits gesetzte Umgebungsvariablen.
+Eine `.env.local` wird **nicht automatisch geladen**; übernimm benötigte lokale Werte in `.env`.
+Für `localhost` und `127.0.0.1` ignoriert Playwright HTTPS-Zertifikatsfehler automatisch. Eine Zertifikatsausnahme in Safari ist dafür nicht nötig.
+
+Starte im Root dieses Testprojekts zunächst die Dev-Tests mit Chromium:
+
+```bash
+npx playwright test --project chromium -g "@dev" --headed
+npx playwright test tests/navigation/Navigieren.spec.ts --project firefox --repeat-each=10 --max-failures=0
+```
+
+Mit `--headed` sind die Browserfenster sichtbar; ohne diese Option laufen die Tests im Hintergrund.
+Für Safari-nahe Tests kannst du `--project webkit` verwenden. Das ist Playwrights WebKit, nicht die installierte Safari-Version; das globale Setup benötigt weiterhin Chromium.
+
+Die Tests verändern lokale Daten. Das globale Teardown versucht anschließend, die angelegten Testdaten zu entfernen.
+Den letzten Ergebnisbericht öffnest du mit `npx playwright show-report`.
 
 #### Alle Tests mit einer beliebigen URL ausführen
 ```
@@ -129,33 +167,38 @@ ln -s ../AGENTS.md copilot-instructions.md
 
 
 ### Jira MCP server
-A Jira MCP server is configured in `.vscode/mcp.json` using [mcp-atlassian](https://github.com/sooperset/mcp-atlassian). It runs in read-only mode and gives Copilot direct access to ticket data without leaving the editor.
+A Jira MCP server is configured in `.vscode/mcp.json` using Dataport's [jira-mcp](https://git.dataport.de/dsaitools/dpaircoder/jira-mcp). It gives Copilot direct access to ticket data without leaving the editor.
 
-Since the .vscode folder is ignored by Git, an example for the MCP config lies in `.mcp.json.example`. Copy this example to your .vscode folder.
+Since `.vscode/mcp.json` is ignored by Git, an example for the MCP config lies in `.vscode/mcp.json.example`. Copy this example to your .vscode folder.
 
 **Setup:**
-1. Create `.env.mcp` in the workspace root (ignored by Git).
-2. Populate it with Jira URL and your Jira PAT (Personal Access Token):
+1. Clone [jira-mcp](https://git.dataport.de/dsaitools/dpaircoder/jira-mcp) repository locally
+2. move to cloned folder and run `poetry install`
+3. copy environment variable file `cp .env.example .env`
+4. Populate it with Jira URL and your Jira PAT (Personal Access Token):
   ```
   JIRA_URL=https://jira.example.com
-  JIRA_PERSONAL_TOKEN=your_personal_access_token_here
+  JIRA_PAT=your_personal_access_token_here
   ```
-3. Install `uvx` locally on your system, if not present.
-4. Start the MCP server
+5. navigate to this repo and copy mcp.json to .vscode folder `cp .vscode/mcp.json.example .vscode/mcp.json`
+6. Start the MCP server in VS Code -> Ctrl+Shift+P -> MCP: List Servers -> jira-mcp
 
-**Usage:** In Agent mode only, reference a ticket by key (e.g. `SPSH-1234`) and Copilot will fetch the current ticket data via the MCP tool.
+**Usage:** In Copilot chat, reference a ticket by key (e.g. `SPSH-1234`) and Copilot will fetch the current ticket data via the MCP tool.
+
+**Write access:** `jira-mcp` has no read-only mode and also exposes tools that modify Jira (create/update/transition issues, comments, test cases). `AGENTS.md` instructs agents to use them only on explicit request and after confirmation, but this is a prompt-level guardrail, not a technical restriction. To enforce read-only access:
+- Disable the write tools in the Copilot chat tool picker (Configure Tools → `jira-mcp`).
+- Do not enable auto-approval for `jira-mcp` tools, so every call needs manual confirmation.
+- For strict enforcement, use a PAT of a Jira user that only has read permissions (a PAT inherits all permissions of its user).
 
 ## Umgebungen
 
-Die Default-Umgebung ist in der playwright.config.ts konfiguriert (dotenv.config)
+Die Ladereihenfolge ist in `playwright.config.ts` konfiguriert:
 
-### .env.dev(Default, main)
+1. `.env.dev` als Standardwerte, soweit die Variablen nicht bereits gesetzt sind.
+2. `.env` als optionale lokale Konfiguration mit Vorrang vor allen bereits gesetzten Werten.
 
-### .env.devTest
-
-### .env.local
-
-### .env.staging
+Andere Umgebungsdateien, etwa `.env.local` oder `.env.stage`, werden nicht automatisch geladen.
+Prüfe vor jedem Lauf die Ziel-URL und Zugangsdaten, damit die Tests nur die beabsichtigte Umgebung verändern.
 
 ## ESLint ausführen
 

@@ -11,14 +11,12 @@
   "author": "Dataport AöR",
   "license": "EUPL-1.2",
   "scripts": {
-    "generate-api": "openapi-generator-cli generate --generator-key backend --openapi-normalizer REFACTOR_ALLOF_WITH_PROPERTIES_ONLY=true && npm run format:spec",
+    "generate-api": "openapi-generator-cli generate --generator-key backend --openapi-normalizer REFACTOR_ALLOF_WITH_PROPERTIES_ONLY=true",
     "lint": "eslint . --fix",
     "lint:ci": "eslint .",
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"**/*.ts\"",
-    "check-format": "prettier --check \"**/*.ts\"",
-    "format:spec": "prettier --write base/api/openapispec.json",
-    "check-format:spec": "prettier --check base/api/openapispec.json"
+    "check-format": "prettier --check \"**/*.ts\""
   },
   "overrides": {
     "get-uri": {
