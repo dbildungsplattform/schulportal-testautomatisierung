@@ -18,11 +18,6 @@ import type {
   DBiamPersonResponse,
   DbiamCreatePersonWithPersonenkontexteBodyParams,
   DbiamPersonenkontextError,
-  DbiamPersonenkontexteUpdateError,
-  DbiamUpdatePersonenkontexteBodyParams,
-  OperationContext,
-  PersonenkontextWorkflowResponse,
-  PersonenkontexteUpdateResponse,
 } from '../models';
 import {
     DBiamPersonResponseFromJSON,
@@ -31,35 +26,10 @@ import {
     DbiamCreatePersonWithPersonenkontexteBodyParamsToJSON,
     DbiamPersonenkontextErrorFromJSON,
     DbiamPersonenkontextErrorToJSON,
-    DbiamPersonenkontexteUpdateErrorFromJSON,
-    DbiamPersonenkontexteUpdateErrorToJSON,
-    DbiamUpdatePersonenkontexteBodyParamsFromJSON,
-    DbiamUpdatePersonenkontexteBodyParamsToJSON,
-    OperationContextFromJSON,
-    OperationContextToJSON,
-    PersonenkontextWorkflowResponseFromJSON,
-    PersonenkontextWorkflowResponseToJSON,
-    PersonenkontexteUpdateResponseFromJSON,
-    PersonenkontexteUpdateResponseToJSON,
 } from '../models';
-
-export interface DbiamPersonenkontextWorkflowControllerCommitRequest {
-    personId: string;
-    dbiamUpdatePersonenkontexteBodyParams: DbiamUpdatePersonenkontexteBodyParams;
-    personalnummer?: string;
-}
 
 export interface DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest {
     dbiamCreatePersonWithPersonenkontexteBodyParams: DbiamCreatePersonWithPersonenkontexteBodyParams;
-}
-
-export interface DbiamPersonenkontextWorkflowControllerProcessStepRequest {
-    operationContext: OperationContext;
-    personId?: string | null;
-    organisationId?: string | null;
-    rollenIds?: Array<string>;
-    organisationName?: string | null;
-    limit?: number;
 }
 
 /**
@@ -69,21 +39,6 @@ export interface DbiamPersonenkontextWorkflowControllerProcessStepRequest {
  * @interface PersonenkontextApiInterface
  */
 export interface PersonenkontextApiInterface {
-    /**
-     * 
-     * @param {string} personId The ID for the person.
-     * @param {DbiamUpdatePersonenkontexteBodyParams} dbiamUpdatePersonenkontexteBodyParams 
-     * @param {string} [personalnummer] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof PersonenkontextApiInterface
-     */
-    dbiamPersonenkontextWorkflowControllerCommitRaw(requestParameters: DbiamPersonenkontextWorkflowControllerCommitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>>;
-
-    /**
-     */
-    dbiamPersonenkontextWorkflowControllerCommit(requestParameters: DbiamPersonenkontextWorkflowControllerCommitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse>;
-
     /**
      * 
      * @param {DbiamCreatePersonWithPersonenkontexteBodyParams} dbiamCreatePersonWithPersonenkontexteBodyParams 
@@ -97,82 +52,12 @@ export interface PersonenkontextApiInterface {
      */
     dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexte(requestParameters: DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DBiamPersonResponse>;
 
-    /**
-     * 
-     * @param {OperationContext} operationContext The context in which this request happens. Affects permission checks.
-     * @param {string} [personId] ID of the person to be modified
-     * @param {string} [organisationId] ID of the organisation where the Personenkontexte should be created
-     * @param {Array<string>} [rollenIds] IDs of the selected rollen.
-     * @param {string} [organisationName] Organisation/SSK name used to filter for schulstrukturknoten in personenkontext.
-     * @param {number} [limit] The limit for the returned organisations.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof PersonenkontextApiInterface
-     */
-    dbiamPersonenkontextWorkflowControllerProcessStepRaw(requestParameters: DbiamPersonenkontextWorkflowControllerProcessStepRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontextWorkflowResponse>>;
-
-    /**
-     */
-    dbiamPersonenkontextWorkflowControllerProcessStep(requestParameters: DbiamPersonenkontextWorkflowControllerProcessStepRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontextWorkflowResponse>;
-
 }
 
 /**
  * 
  */
 export class PersonenkontextApi extends runtime.BaseAPI implements PersonenkontextApiInterface {
-
-    /**
-     */
-    async dbiamPersonenkontextWorkflowControllerCommitRaw(requestParameters: DbiamPersonenkontextWorkflowControllerCommitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>> {
-        if (requestParameters.personId === null || requestParameters.personId === undefined) {
-            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling dbiamPersonenkontextWorkflowControllerCommit.');
-        }
-
-        if (requestParameters.dbiamUpdatePersonenkontexteBodyParams === null || requestParameters.dbiamUpdatePersonenkontexteBodyParams === undefined) {
-            throw new runtime.RequiredError('dbiamUpdatePersonenkontexteBodyParams','Required parameter requestParameters.dbiamUpdatePersonenkontexteBodyParams was null or undefined when calling dbiamPersonenkontextWorkflowControllerCommit.');
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters.personalnummer !== undefined) {
-            queryParameters['personalnummer'] = requestParameters.personalnummer;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/personenkontext-workflow/{personId}`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
-            method: 'PUT',
-            headers: headerParameters,
-            query: queryParameters,
-            body: DbiamUpdatePersonenkontexteBodyParamsToJSON(requestParameters.dbiamUpdatePersonenkontexteBodyParams),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontexteUpdateResponseFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async dbiamPersonenkontextWorkflowControllerCommit(requestParameters: DbiamPersonenkontextWorkflowControllerCommitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse> {
-        const response = await this.dbiamPersonenkontextWorkflowControllerCommitRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
 
     /**
      */
@@ -215,71 +100,6 @@ export class PersonenkontextApi extends runtime.BaseAPI implements Personenkonte
      */
     async dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexte(requestParameters: DbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DBiamPersonResponse> {
         const response = await this.dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     */
-    async dbiamPersonenkontextWorkflowControllerProcessStepRaw(requestParameters: DbiamPersonenkontextWorkflowControllerProcessStepRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontextWorkflowResponse>> {
-        if (requestParameters.operationContext === null || requestParameters.operationContext === undefined) {
-            throw new runtime.RequiredError('operationContext','Required parameter requestParameters.operationContext was null or undefined when calling dbiamPersonenkontextWorkflowControllerProcessStep.');
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters.operationContext !== undefined) {
-            queryParameters['operationContext'] = requestParameters.operationContext;
-        }
-
-        if (requestParameters.personId !== undefined) {
-            queryParameters['personId'] = requestParameters.personId;
-        }
-
-        if (requestParameters.organisationId !== undefined) {
-            queryParameters['organisationId'] = requestParameters.organisationId;
-        }
-
-        if (requestParameters.rollenIds) {
-            queryParameters['rollenIds'] = requestParameters.rollenIds;
-        }
-
-        if (requestParameters.organisationName !== undefined) {
-            queryParameters['organisationName'] = requestParameters.organisationName;
-        }
-
-        if (requestParameters.limit !== undefined) {
-            queryParameters['limit'] = requestParameters.limit;
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/personenkontext-workflow/step`,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontextWorkflowResponseFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async dbiamPersonenkontextWorkflowControllerProcessStep(requestParameters: DbiamPersonenkontextWorkflowControllerProcessStepRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontextWorkflowResponse> {
-        const response = await this.dbiamPersonenkontextWorkflowControllerProcessStepRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
