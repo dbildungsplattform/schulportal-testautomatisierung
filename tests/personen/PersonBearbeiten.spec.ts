@@ -1,6 +1,7 @@
 import { test } from '../../base/fixtures';
 import { createRolleAndPersonWithPersonenkontext, UserInfo } from '../../base/api/personApi';
-import { testschuleName } from '../../base/organisation';
+import { createSchule } from '../../base/api/organisationApi';
+import { generateDienststellenNr, generateSchulname } from '../../base/utils/generateTestdata';
 import { lehrerImVorbereitungsdienstRolle, lehrkraftOeffentlichRolle } from '../../base/rollen';
 import { typeLehrer } from '../../base/rollentypen';
 import { email } from '../../base/sp';
@@ -14,12 +15,15 @@ const ADMIN: string | undefined = process.env.USER;
 test.describe(`Testfälle für die Administration von Personen": Umgebung: ${process.env.ENV}: URL: ${process.env.FRONTEND_URL}:`, () => {
   test('Befristung beim hinzufügen von Personenkontexten', { tag: [STAGE, DEV] }, async ({ page, asLandesadmin }) => {
     let userInfoLehrer: UserInfo;
+    let schuleName: string;
     const unbefristeteRolle: string = lehrkraftOeffentlichRolle;
     const befristeteRolle: string = lehrerImVorbereitungsdienstRolle;
 
     await test.step(`Testdaten: Lehrer mit einer Rolle(LEHR) und SP(email) über die api anlegen ${ADMIN}`, async () => {
+      schuleName = generateSchulname();
+      const schuleId: string = await createSchule(page, schuleName, generateDienststellenNr());
       userInfoLehrer = await createRolleAndPersonWithPersonenkontext(page, {
-        organisationName: testschuleName,
+        organisationId: schuleId,
         rollenArt: typeLehrer,
         serviceProviderNames: [email],
       });
@@ -38,7 +42,7 @@ test.describe(`Testfälle für die Administration von Personen": Umgebung: ${pro
       await personDetailsView.waitForPageLoad();
       const zuordnungen = await personDetailsView.editZuordnungen();
       await zuordnungen.startAddZuordnungWorkflow();
-      await personDetailsView.selectOrganisation(testschuleName);
+      await personDetailsView.selectOrganisation(schuleName);
     });
 
     await test.step(`Befristung bei ${unbefristeteRolle} und ${befristeteRolle} überprüfen`, async () => {

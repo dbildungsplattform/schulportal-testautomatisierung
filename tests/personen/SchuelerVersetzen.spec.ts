@@ -19,7 +19,7 @@ test.describe(`Schüler versetzen, Umgebung ${process.env.ENV}, URL: ${process.e
         const idSchule: string = await getOrganisationId(page, testschuleName);
         const klasseIdCurrent: string = await createKlasse(page, idSchule, klasseNameCurrent);
         const userInfoSchueler: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: testschuleName,
+          organisationId: idSchule,
           rollenArt: typeSchueler,
           rollenName: rolleName,
           serviceProviderNames: [itslearning],
