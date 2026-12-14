@@ -65,9 +65,11 @@ export class LandesbedienstetenHinzufuegenPage {
     await expect(this.mandatoryFieldsNotice).toHaveText('Mit * markierte Felder sind Pflichtangaben.');
     await expect(this.closeButtonX).toBeVisible();
     await expect(this.vornameTextInputfield).toBeVisible();
+    await expect(this.vornameTextInputfield).toBeDisabled();
     await expect(this.nachnameTextInputfield).toBeVisible();
+    await expect(this.nachnameTextInputfield).toBeDisabled();
     await expect(this.kopersTextInputfield).toBeVisible();
-    await expect(this.hasNoKopersCheckbox).toBeVisible();
+    await expect(this.kopersTextInputfield).toBeDisabled();
     await this.organisationAutocomplete.isVisible();
     await expect(this.abbrechenButton).toBeVisible();
     await expect(this.landesbedienstetenHinzufuegenButton).toBeVisible();
