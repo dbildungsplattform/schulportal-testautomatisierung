@@ -32,7 +32,7 @@ export class PersonManagementViewPage extends AbstractAdminPage {
       this.page,
       this.page.getByTestId('person-management-organisation-select'),
     );
-    this.rolleAutocomplete = new Autocomplete(this.page, this.page.getByTestId('rolle-select'));
+    this.rolleAutocomplete = new Autocomplete(this.page, this.page.getByTestId('rollen-select'));
     this.klasseAutocomplete = new Autocomplete(this.page, this.page.getByTestId('personen-management-klasse-select'));
     this.klasseAutocompleteInBulkVersetzen = new Autocomplete(
       this.page,
@@ -181,7 +181,7 @@ export class PersonManagementViewPage extends AbstractAdminPage {
     await expect(this.page.getByTestId('person-management-headline')).toHaveText('Benutzerverwaltung');
     await expect(this.page.getByTestId('reset-filter-button')).toBeVisible();
     await this.organisationAutocomplete.isVisible();
-    await expect(this.page.getByTestId('rolle-select')).toBeVisible();
+    await expect(this.page.getByTestId('rollen-select')).toBeVisible();
     await this.klasseAutocomplete.isVisible();
     await expect(this.page.getByTestId('status-select')).toBeVisible();
     await expect(this.page.getByTestId('benutzer-edit-select')).toBeVisible();
