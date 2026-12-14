@@ -16,6 +16,8 @@
 import * as runtime from '../runtime';
 import type {
   DbiamPersonError,
+  DbiamPersonenkontexteUpdateError,
+  LandesbedienstetenzuordnungHinzufuegenBodyParams,
   LockUserBodyParams,
   PersonControllerFindPersonenkontexte200Response,
   PersonControllerFindPersons200Response,
@@ -24,7 +26,9 @@ import type {
   PersonLockResponse,
   PersonMetadataBodyParams,
   PersonendatensatzResponse,
+  PersonenkontexteUpdateResponse,
   Personenstatus,
+  PersonenzuordnungenBearbeitenBodyParams,
   ScopeOrder,
   Sichtfreigabe,
   SortFieldPerson,
@@ -33,6 +37,10 @@ import type {
 import {
     DbiamPersonErrorFromJSON,
     DbiamPersonErrorToJSON,
+    DbiamPersonenkontexteUpdateErrorFromJSON,
+    DbiamPersonenkontexteUpdateErrorToJSON,
+    LandesbedienstetenzuordnungHinzufuegenBodyParamsFromJSON,
+    LandesbedienstetenzuordnungHinzufuegenBodyParamsToJSON,
     LockUserBodyParamsFromJSON,
     LockUserBodyParamsToJSON,
     PersonControllerFindPersonenkontexte200ResponseFromJSON,
@@ -49,8 +57,12 @@ import {
     PersonMetadataBodyParamsToJSON,
     PersonendatensatzResponseFromJSON,
     PersonendatensatzResponseToJSON,
+    PersonenkontexteUpdateResponseFromJSON,
+    PersonenkontexteUpdateResponseToJSON,
     PersonenstatusFromJSON,
     PersonenstatusToJSON,
+    PersonenzuordnungenBearbeitenBodyParamsFromJSON,
+    PersonenzuordnungenBearbeitenBodyParamsToJSON,
     ScopeOrderFromJSON,
     ScopeOrderToJSON,
     SichtfreigabeFromJSON,
@@ -131,6 +143,18 @@ export interface PersonControllerUpdateMetadataRequest {
 export interface PersonControllerUpdatePersonRequest {
     personId: string;
     updatePersonBodyParams: UpdatePersonBodyParams;
+}
+
+export interface PersonenkontextControllerAddLandesbedienstetenzuordnungRequest {
+    personId: string;
+    landesbedienstetenzuordnungHinzufuegenBodyParams: LandesbedienstetenzuordnungHinzufuegenBodyParams;
+    personalnummer?: string;
+}
+
+export interface PersonenkontextControllerEditPersonenzuordnungenRequest {
+    personId: string;
+    personenzuordnungenBearbeitenBodyParams: PersonenzuordnungenBearbeitenBodyParams;
+    personalnummer?: string;
 }
 
 /**
@@ -334,6 +358,36 @@ export interface PersonenApiInterface {
     /**
      */
     personControllerUpdatePerson(requestParameters: PersonControllerUpdatePersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonendatensatzResponse>;
+
+    /**
+     * 
+     * @param {string} personId The ID for the person.
+     * @param {LandesbedienstetenzuordnungHinzufuegenBodyParams} landesbedienstetenzuordnungHinzufuegenBodyParams 
+     * @param {string} [personalnummer] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof PersonenApiInterface
+     */
+    personenkontextControllerAddLandesbedienstetenzuordnungRaw(requestParameters: PersonenkontextControllerAddLandesbedienstetenzuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>>;
+
+    /**
+     */
+    personenkontextControllerAddLandesbedienstetenzuordnung(requestParameters: PersonenkontextControllerAddLandesbedienstetenzuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse>;
+
+    /**
+     * 
+     * @param {string} personId The ID for the person.
+     * @param {PersonenzuordnungenBearbeitenBodyParams} personenzuordnungenBearbeitenBodyParams 
+     * @param {string} [personalnummer] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof PersonenApiInterface
+     */
+    personenkontextControllerEditPersonenzuordnungenRaw(requestParameters: PersonenkontextControllerEditPersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>>;
+
+    /**
+     */
+    personenkontextControllerEditPersonenzuordnungen(requestParameters: PersonenkontextControllerEditPersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse>;
 
 }
 
@@ -984,6 +1038,110 @@ export class PersonenApi extends runtime.BaseAPI implements PersonenApiInterface
      */
     async personControllerUpdatePerson(requestParameters: PersonControllerUpdatePersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonendatensatzResponse> {
         const response = await this.personControllerUpdatePersonRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     */
+    async personenkontextControllerAddLandesbedienstetenzuordnungRaw(requestParameters: PersonenkontextControllerAddLandesbedienstetenzuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>> {
+        if (requestParameters.personId === null || requestParameters.personId === undefined) {
+            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling personenkontextControllerAddLandesbedienstetenzuordnung.');
+        }
+
+        if (requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams === null || requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams === undefined) {
+            throw new runtime.RequiredError('landesbedienstetenzuordnungHinzufuegenBodyParams','Required parameter requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams was null or undefined when calling personenkontextControllerAddLandesbedienstetenzuordnung.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.personalnummer !== undefined) {
+            queryParameters['personalnummer'] = requestParameters.personalnummer;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/personen/{personId}/landesbedienstetenzuordnungen`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: LandesbedienstetenzuordnungHinzufuegenBodyParamsToJSON(requestParameters.landesbedienstetenzuordnungHinzufuegenBodyParams),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontexteUpdateResponseFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async personenkontextControllerAddLandesbedienstetenzuordnung(requestParameters: PersonenkontextControllerAddLandesbedienstetenzuordnungRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse> {
+        const response = await this.personenkontextControllerAddLandesbedienstetenzuordnungRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     */
+    async personenkontextControllerEditPersonenzuordnungenRaw(requestParameters: PersonenkontextControllerEditPersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PersonenkontexteUpdateResponse>> {
+        if (requestParameters.personId === null || requestParameters.personId === undefined) {
+            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling personenkontextControllerEditPersonenzuordnungen.');
+        }
+
+        if (requestParameters.personenzuordnungenBearbeitenBodyParams === null || requestParameters.personenzuordnungenBearbeitenBodyParams === undefined) {
+            throw new runtime.RequiredError('personenzuordnungenBearbeitenBodyParams','Required parameter requestParameters.personenzuordnungenBearbeitenBodyParams was null or undefined when calling personenkontextControllerEditPersonenzuordnungen.');
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters.personalnummer !== undefined) {
+            queryParameters['personalnummer'] = requestParameters.personalnummer;
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        const response = await this.request({
+            path: `/api/personen/{personId}/personenkontexte`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: PersonenzuordnungenBearbeitenBodyParamsToJSON(requestParameters.personenzuordnungenBearbeitenBodyParams),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => PersonenkontexteUpdateResponseFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async personenkontextControllerEditPersonenzuordnungen(requestParameters: PersonenkontextControllerEditPersonenzuordnungenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PersonenkontexteUpdateResponse> {
+        const response = await this.personenkontextControllerEditPersonenzuordnungenRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
