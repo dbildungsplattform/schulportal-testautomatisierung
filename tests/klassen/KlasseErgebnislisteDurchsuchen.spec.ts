@@ -1,9 +1,7 @@
 import { PlaywrightTestArgs, test } from '@playwright/test';
 
-import { OperationContext } from '../../base/api/generated';
 import { createKlasse, getOrganisationId } from '../../base/api/organisationApi';
 import { addOrganisationenToPerson, createPersonWithPersonenkontext, UserInfo } from '../../base/api/personApi';
-import { getRolleId } from '../../base/api/rolleApi';
 import { landSH } from '../../base/organisation';
 import { landesadminRolle, schuladminOeffentlichRolle } from '../../base/rollen';
 import { DEV, STAGE } from '../../base/tags';
@@ -69,7 +67,6 @@ import { HeaderPage } from '../../pages/components/Header.page';
         const adminOrganisation: string = organisationsName || schuleParams.name;
         const admin: UserInfo = await createPersonWithPersonenkontext(page, adminOrganisation, rolleName);
 
-        // Bei Schuladmin mit 2 Schulen: zweite Schule anlegen
         if (hasMultipleSchulen) {
           const zweiteSchule: SchuleCreationParams = {
             name: generateSchulname(),
@@ -80,16 +77,10 @@ import { HeaderPage } from '../../pages/components/Header.page';
           schuleCreationViewPage = await schuleSuccessPage.goBackToCreateAnotherSchule();
           schuleSuccessPage = await schuleCreationViewPage.createSchule(zweiteSchule);
           await schuleSuccessPage.waitForPageLoad();
-          const zweiteSchuleId: string = await getOrganisationId(page, zweiteSchule.name);
-
-          const rolleId: string = await getRolleId(page, rolleName);
-          await addOrganisationenToPerson(
-            page,
-            admin.personId,
-            [schuleId, zweiteSchuleId],
-            rolleId,
-            OperationContext.PersonBearbeiten,
-          );
+          if (rolleName === schuladminOeffentlichRolle) {
+            const zweiteSchuleId: string = await getOrganisationId(page, zweiteSchule.name);
+            await addOrganisationenToPerson(page, admin.personId, [schuleId, zweiteSchuleId], admin.rolleId);
+          }
         }
 
         generierteKlassenNamen = await Promise.all(

@@ -1,6 +1,6 @@
 import { RollenSystemRechtEnum } from './api/generated/models/RollenSystemRechtEnum';
 import { RollenArt } from './api/rolleApi';
-import { landSH, testschule665Name, testschuleName } from './organisation';
+import { landSH, testschuleName } from './organisation';
 
 export const schuelerRolle: string = 'itslearning-Schüler';
 export const landesadminRolle: string = 'Landesadministrator';
@@ -14,7 +14,7 @@ export const religionsLehrkraftRolle: string = 'Ev./Kat. Religionslehrkraft';
 export interface RolleCase {
   name: string;
   permissions: RollenSystemRechtEnum[];
-  organisations: string[];
+  organisationName: string;
   rollenArt: RollenArt;
 }
 
@@ -25,7 +25,7 @@ export interface RolleCase {
  * Each role specifies:
  * - `name`: Human-readable role description.
  * - `permissions`: Array of system rights assigned to that role.
- * - `organisations`: Organisations to assign to the test user (first is primary).
+ * - `organisationName`: Organisation where the test user is assigned the role.
  *
  * These roles are used in tests to check:
  * - Visibility of menu items based on system rights.
@@ -50,19 +50,19 @@ export const ROLLEN_CASES: RolleCase[] = [
       'ANGEBOTE_VERWALTEN',
       'ANGEBOTE_EINGESCHRAENKT_VERWALTEN',
     ],
-    organisations: [landSH],
+    organisationName: landSH,
     rollenArt: RollenArt.Sysadmin,
   },
   {
     name: 'Rolle mit PERSONEN_VERWALTEN',
     permissions: ['PERSONEN_VERWALTEN'],
-    organisations: [testschuleName, testschule665Name],
+    organisationName: testschuleName,
     rollenArt: RollenArt.Leit,
   },
   {
     name: 'Rolle mit PERSONEN_VERWALTEN + KLASSEN_VERWALTEN',
     permissions: ['PERSONEN_VERWALTEN', 'KLASSEN_VERWALTEN'],
-    organisations: [testschuleName, testschule665Name],
+    organisationName: testschuleName,
     rollenArt: RollenArt.Leit,
   },
 ];
