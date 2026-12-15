@@ -36,7 +36,6 @@ async function mockLogoutBackend(
   const schultraeger: OrganisationResponse = {
     id: '00000000-0000-4000-8000-000000000332',
     administriertVon: null,
-    zugehoerigZu: null,
     kennung: null,
     name: 'Logout-Test-Schultraeger',
     namensergaenzung: null,
@@ -51,7 +50,6 @@ async function mockLogoutBackend(
     ...schultraeger,
     id: schoolId,
     administriertVon: schultraeger.id,
-    zugehoerigZu: schultraeger.id,
     kennung: '1234567',
     name: 'Logout-Test-Schule',
     typ: OrganisationsTyp.Schule,
