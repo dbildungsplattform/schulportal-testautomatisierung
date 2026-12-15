@@ -1,11 +1,17 @@
 import { Page } from '@playwright/test';
 import { RollenSystemRechtEnum } from '../base/api/generated/models/RollenSystemRechtEnum';
-import { createPerson, createRolleAndPersonWithPersonenkontext, UserInfo } from '../base/api/personApi';
+import {
+  createPerson,
+  createPersonWithPersonenkontext,
+  createRolleAndPersonWithPersonenkontext,
+  UserInfo,
+} from '../base/api/personApi';
 import { createRolle, RollenArt, RollenMerkmal } from '../base/api/rolleApi';
 import { getServiceProviderId } from '../base/api/serviceProviderApi';
 import { createKlasse, getOrganisationId } from '../base/api/organisationApi';
 import { test as base } from '../base/fixtures';
 import { landSH, testschule665Name, testschuleName } from '../base/organisation';
+import { lehrkraftOeffentlichRolle } from '../base/rollen';
 import { typeLehrer, typeSchuladmin } from '../base/rollentypen';
 import { email, itslearning, schulportaladmin } from '../base/sp';
 import { DEV, STAGE } from '../base/tags';
@@ -16,6 +22,7 @@ import {
   generateRolleName,
   generateVorname,
 } from '../base/utils/generateTestdata';
+import { PersonManagementViewPage } from '../pages/admin/personen/PersonManagementView.page';
 import { PersonDetailsViewPage } from '../pages/admin/personen/details/PersonDetailsView.page';
 import { HeaderPage } from '../pages/components/Header.page';
 import { LoginViewPage } from '../pages/LoginView.page';
@@ -95,28 +102,68 @@ const schueler: Persona = {
   },
 };
 
+async function openPersonDetails(
+  personManagementViewPage: PersonManagementViewPage,
+  username: string,
+  persona: Persona,
+): Promise<PersonDetailsViewPage> {
+  const personDetailsView: PersonDetailsViewPage = await base.step('Gesamtübersicht öffnen', () =>
+    personManagementViewPage.searchAndOpenGesamtuebersicht(username),
+  );
+
+  await base.step(`Gesamtübersicht Abschnitte prüfen für ${persona.label}`, async () => {
+    await personDetailsView.checkSections({ twoFactor: persona.twoFactorSectionVisible });
+  });
+
+  return personDetailsView;
+}
+
 const test = base.extend<{
   /** Person under test; override per describe with `test.use({ persona })`. */
   persona: Persona;
   /** Creates the persona as Landesadmin, opens its Gesamtübersicht and checks the sections. */
   personDetailsView: PersonDetailsViewPage;
+  lehrkraftAtTestSchule: UserInfo;
+  personDetailsViewAsSchuladmin: PersonDetailsViewPage;
 }>({
   persona: [lehrkraft, { option: true }],
 
   personDetailsView: async ({ page, asLandesadmin, persona }, use): Promise<void> => {
     const userInfo: UserInfo = await base.step(`Testdaten: ${persona.label} anlegen`, () => persona.create(page));
+    await use(await openPersonDetails(asLandesadmin.personManagementViewPage, userInfo.username, persona));
+  },
 
-    const personDetailsView: PersonDetailsViewPage = await base.step('Gesamtübersicht öffnen', () =>
-      asLandesadmin.personManagementViewPage.searchAndOpenGesamtuebersicht(userInfo.username),
+  lehrkraftAtTestSchule: async ({ page, testSchule }, use): Promise<void> => {
+    const userInfo: UserInfo = await base.step('Testdaten: Lehrkraft anlegen', () =>
+      createPersonWithPersonenkontext(
+        page,
+        testSchule.name,
+        lehrkraftOeffentlichRolle,
+        undefined,
+        undefined,
+        generateKopersNr(),
+      ),
     );
+    await use(userInfo);
+  },
 
-    await base.step(`Gesamtübersicht Abschnitte prüfen für ${persona.label}`, async () => {
-      await personDetailsView.checkSections({ twoFactor: persona.twoFactorSectionVisible });
-    });
-
-    await use(personDetailsView);
+  // Create the Lehrkraft before asSchuladmin switches the shared page to Schuladmin.
+  personDetailsViewAsSchuladmin: async ({ lehrkraftAtTestSchule, asSchuladmin }, use): Promise<void> => {
+    await use(
+      await openPersonDetails(asSchuladmin.personManagementViewPage, lehrkraftAtTestSchule.username, lehrkraft),
+    );
   },
 });
+
+async function setUpAndCheckSoftwareToken(personDetailsView: PersonDetailsViewPage): Promise<void> {
+  await test.step('2FA Token einrichten', async () => {
+    await personDetailsView.addSoftwareTokenAndCloseDialog();
+  });
+
+  await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
+    await personDetailsView.check2FASetup(true);
+  });
+}
 
 test.describe('Zwei-Faktor-Authentifizierung über eigenes Profil einrichten', () => {
   test(
@@ -203,7 +250,7 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
     });
   });
 
-  [landesadmin, schuladmin, lehrkraft].forEach((persona: Persona) => {
+  [landesadmin, schuladmin].forEach((persona: Persona) => {
     test.describe(() => {
       test.use({ persona });
 
@@ -211,24 +258,26 @@ test.describe('Zwei-Faktor-Authentifizierung als Admin einrichten', () => {
         `2FA Token einrichten und Status prüfen für ${persona.label}`,
         { tag: [DEV, STAGE] },
         async ({ personDetailsView }) => {
-          await test.step('2FA Token einrichten', async () => {
-            await personDetailsView.addSoftwareTokenAndCloseDialog();
-          });
-
-          await test.step('2FA Status prüfen dass ein Token eingerichtet ist', async () => {
-            await personDetailsView.check2FASetup(true);
-          });
+          await setUpAndCheckSoftwareToken(personDetailsView);
         },
       );
     });
   });
 
   test(
+    '2FA Token einrichten und Status prüfen für Lehrkraft',
+    { tag: [DEV, STAGE] },
+    async ({ personDetailsViewAsSchuladmin }) => {
+      await setUpAndCheckSoftwareToken(personDetailsViewAsSchuladmin);
+    },
+  );
+
+  test(
     '2FA Token einrichten und QR Code drucken für Lehrkraft',
     { tag: [DEV, STAGE] },
-    async ({ personDetailsView }) => {
+    async ({ personDetailsViewAsSchuladmin }) => {
       await test.step('2FA Token einrichten und drucken', async () => {
-        await personDetailsView.addSoftwareTokenAndPrintQRCode();
+        await personDetailsViewAsSchuladmin.addSoftwareTokenAndPrintQRCode();
       });
     },
   );
