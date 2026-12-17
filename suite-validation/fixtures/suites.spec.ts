@@ -12,4 +12,5 @@ test.describe('valid suites', { tag: DEV }, () => {
 });
 test('valid suites: disabled', { tag: DO_NOT_RUN }, body);
 pw.test('untagged', body);
+// Intentionally skipped to verify that skipped tests also require a valid suite.
 test.skip('unknown suite', { tag: '@developer' }, body);
