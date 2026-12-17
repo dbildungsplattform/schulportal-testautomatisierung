@@ -29,7 +29,7 @@ export class RolleEntziehenPage {
   }
 
   public async close(): Promise<void> {
-    await this.layoutCard.getByTestId('rolle-unassign-close-button').click();
+    await this.layoutCard.getByTestId('rolle-unassign-finish').click();
   }
 
   public async selectRolle(rolleName: string): Promise<void> {
@@ -37,7 +37,7 @@ export class RolleEntziehenPage {
   }
 
   public async assertInProgress(): Promise<void> {
-    const progressbar: Locator = this.layoutCard.getByTestId('rolle-unassign-progressbar');
+    const progressbar: Locator = this.layoutCard.getByTestId('rolle-unassign-progress');
     await expect(progressbar).toBeVisible();
   }
 
@@ -45,8 +45,8 @@ export class RolleEntziehenPage {
     await expect(this.layoutCard).toBeVisible({ timeout: RolleEntziehenPage.BULK_OPERATION_TIMEOUT_MS });
     await expect(this.layoutCard.getByTestId('layout-card-headline')).toHaveText('Rolle entziehen');
     await expect(this.layoutCard).toContainText('Die Rolle wurde erfolgreich entfernt.');
-    await expect(this.layoutCard.getByTestId('rolle-unassign-progressbar')).toHaveText('100%');
-    await expect(this.layoutCard.getByTestId('rolle-unassign-close-button')).toBeVisible();
+    await expect(this.layoutCard.getByTestId('rolle-unassign-progress')).toHaveText('100%');
+    await expect(this.layoutCard.getByTestId('rolle-unassign-finish')).toBeVisible();
   }
 
   public async assertBulkErrorDialog(expectedErrorCount: number): Promise<void> {
