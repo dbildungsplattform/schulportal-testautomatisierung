@@ -216,7 +216,7 @@ async function logoutAndFirstLoginWithAnotherUser(
         await test.step(`Progressbar und Erfolgsdialog prüfen`, async () => {
           await personManagementViewPage.checkSchuelerVersetzenInProgress();
           await personManagementViewPage.checkSchuelerVersetzenSuccessDialog();
-          await personManagementViewPage.closeDialog('bulk-change-klasse-close-button');
+          await personManagementViewPage.closeDialog('bulk-change-klasse-finish');
         });
 
         await test.step(`Aktualisierte Ergebnisliste prüfen`, async () => {

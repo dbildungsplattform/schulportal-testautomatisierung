@@ -19,9 +19,7 @@ export class ServiceProviderDetailsViewPage {
     this.card = this.page.getByTestId('service-provider-details-card');
     this.nameField = this.page.getByTestId('service-provider-name');
     this.sectionHeadline = this.page.getByTestId('schulspezifische-rollenerweiterungen-section-headline');
-    this.sectionToggleButton = this.page.getByTestId(
-      'open-schulspezifische-rollenerweiterungen-section-headline-button',
-    );
+    this.sectionToggleButton = this.page.getByTestId('schulspezifische-rollenerweiterungen-section-toggle-button');
     this.rollenerweiterungenTable = this.page.getByTestId('rollenerweiterungen-table');
     this.notAvailableHint = this.page.getByTestId('rollenerweiterungen-not-available-hint');
     this.dataTable = new DataTable(this.page, this.rollenerweiterungenTable);
