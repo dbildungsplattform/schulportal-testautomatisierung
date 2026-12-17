@@ -42,12 +42,19 @@ export default {
 
     function hasSuite(call) {
       if (call.arguments.length < 3) return false;
-      // Only an explicit tag after the last spread guarantees a suite.
-      const property = call.arguments[1].properties?.findLast(
-        (item) => item.type === 'SpreadElement' || item.key?.name === 'tag' || item.key?.value === 'tag',
-      );
-      const tag = property?.value;
-      return tag?.type === 'ArrayExpression' ? tag.elements.some(isSuite) : isSuite(tag);
+      if (call.arguments[1].type !== 'ObjectExpression') return false;
+      const { properties } = call.arguments[1];
+      // A later spread or dynamic key can override an earlier tag.
+      for (let i = properties.length - 1; i >= 0; i--) {
+        const property = properties[i];
+        if (property.type === 'SpreadElement') return false;
+        const { computed, key, value } = property;
+        if (computed && key.type !== 'Literal') return false;
+        if (key.name === 'tag' || key.value === 'tag') {
+          return value.type === 'ArrayExpression' ? value.elements.some(isSuite) : isSuite(value);
+        }
+      }
+      return false;
     }
 
     function isDescribe(node) {

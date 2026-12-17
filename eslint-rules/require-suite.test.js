@@ -10,6 +10,8 @@ new RuleTester().run('require-suite', requireSuite, {
     "import { DEV as local } from '../base/tags'; test('alias', { tag: local }, runTest);",
     "test.skip(condition, 'reason'); test.fixme();",
     `${imports} test('explicit suite', { ...details, tag: DEV }, runTest);`,
+    `${imports} test('explicit after dynamic key', { [key]: [], tag: DEV }, runTest);`,
+    `${imports} test('literal keys', { ['tag']: DEV, ['annotation']: [] }, runTest);`,
     `import base from '@playwright/test';
      const custom = base.extend({});
      custom.describe('group', { tag: '@dev' }, () => { custom('inherited', runTest); });`,
@@ -24,6 +26,8 @@ new RuleTester().run('require-suite', requireSuite, {
     "import check from '@playwright/test'; check('missing', runTest);",
     "const custom = test.extend({}); custom('missing', runTest);",
     `${imports} const details = { tag: [] }; test('overridden', { tag: DEV, ...details }, runTest);`,
+    `${imports} const key = 'tag'; test('overridden', { tag: DEV, [key]: [] }, runTest);`,
+    `${imports} const tag = 'annotation'; test('not a tag', { [tag]: DEV }, runTest);`,
     "test.only('focused', runTest);",
     "const title = 'skipped'; const runTest = async () => {}; test.skip(title, runTest);",
     `${imports} function group(DEV) { test('shadowed', { tag: DEV }, runTest); }`,
