@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import * as path from 'node:path';
 import { fileURLToPath } from 'url';
 
+import { DO_NOT_RUN } from './base/tags';
 import { initializeTestRunId } from './base/utils/generateTestdata';
 
 const filename: string = fileURLToPath(import.meta.url);
@@ -24,6 +25,7 @@ export const workers: number = 4;
 
 export default defineConfig({
   testDir: './tests',
+  grepInvert: new RegExp(`(?:^|\\s)${DO_NOT_RUN}(?:\\s|$)`),
   timeout: 90 * 1000,
   expect: { timeout: 10 * 1000 },
   fullyParallel: true,

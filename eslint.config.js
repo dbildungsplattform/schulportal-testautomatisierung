@@ -4,6 +4,7 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 import globals from 'globals';
+import requireSuite from './eslint-rules/require-suite.js';
 
 export default tseslint.config(
   // Ignore folders
@@ -53,9 +54,11 @@ export default tseslint.config(
     files: ['tests/**/*.ts'],
     plugins: {
       playwright,
+      local: { rules: { 'require-suite': requireSuite } },
     },
     rules: {
       ...playwright.configs['flat/recommended'].rules,
+      'local/require-suite': 'error',
       'playwright/no-conditional-in-test': 'off',
       'playwright/expect-expect': 'off',
       'no-console': 'off',

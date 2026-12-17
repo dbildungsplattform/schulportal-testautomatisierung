@@ -13,7 +13,7 @@
   "scripts": {
     "generate-api": "openapi-generator-cli generate --generator-key backend --openapi-normalizer REFACTOR_ALLOF_WITH_PROPERTIES_ONLY=true",
     "lint": "eslint . --fix",
-    "lint:ci": "eslint .",
+    "lint:ci": "eslint . && node --test eslint-rules/require-suite.test.js",
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"**/*.ts\"",
     "check-format": "prettier --check \"**/*.ts\""
