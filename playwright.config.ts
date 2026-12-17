@@ -25,7 +25,7 @@ export const workers: number = 4;
 
 export default defineConfig({
   testDir: './tests',
-  grepInvert: new RegExp(String.raw`(?:^|\s)${DO_NOT_RUN}(?:\s|$)`),
+  grepInvert: new RegExp(String.raw`${DO_NOT_RUN}(?:\s|$)`),
   timeout: 90 * 1000,
   expect: { timeout: 10 * 1000 },
   fullyParallel: true,

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import config from './playwright.config';
 
 if (!process.argv.includes('--list')) {
@@ -9,5 +10,5 @@ if (!process.argv.includes('--list')) {
 export default defineConfig({
   testDir: config.testDir,
   forbidOnly: true,
-  reporter: [['./suite-validation/reporter.ts']],
+  reporter: [[fileURLToPath(new URL('./suite-validation/reporter.ts', import.meta.url))]],
 });

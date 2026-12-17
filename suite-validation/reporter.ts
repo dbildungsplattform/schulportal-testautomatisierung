@@ -23,7 +23,7 @@ export default class SuiteReporter implements Reporter {
     console.error(error.stack ?? error.message ?? error.value);
   }
 
-  public async onEnd(result: FullResult): Promise<{ status: FullResult['status'] }> {
-    return { status: this.missing > 0 ? 'failed' : result.status };
+  public onEnd(result: FullResult): Promise<{ status: FullResult['status'] }> {
+    return Promise.resolve({ status: this.missing > 0 ? 'failed' : result.status });
   }
 }
