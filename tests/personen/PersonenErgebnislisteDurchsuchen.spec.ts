@@ -346,12 +346,6 @@ test.describe('Als Landesadmin Selektion prüfen', () => {
             klassenCount: 2,
             schuelerCount: 2,
             schuleId: schulId,
-            params: {
-              name: schulName,
-              schulform: Schulform.Oeffentlich,
-              dienststellenNr: schulNr,
-              emailAddress: generateEmailAddress(),
-            },
           },
         ]);
       });

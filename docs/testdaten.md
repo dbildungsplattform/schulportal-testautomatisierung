@@ -29,9 +29,10 @@ Alle Wrapper folgen demselben Muster: Sie konstruieren den passenden OpenAPI-Cli
 
 ### Personen ([base/api/personApi.ts](../base/api/personApi.ts))
 
-- `createPerson(page, organisationId, rolleId, familienname?, vorname?, koPersNr?, klasseId?, merkmalNames?)` – legt eine Person mit einem oder mehreren Personenkontexten an. Liefert `UserInfo` (`username`, `password`, `personId`, `rolleId`, `organisationId`, `vorname`, `nachname`, `kopersnummer`).
-- `createPersonWithPersonenkontext(page, organisationName, rolleName, …)` – komfortabel: löst Organisation und Rolle per Name auf und legt die Person an.
-- `createRolleAndPersonWithPersonenkontext(page, organisationName, rollenArt, familienname, vorname, idSPs, rolleName, koPersNr?, klasseId?, merkmale?)` – legt **eine eigene Rolle** + Person an (Standardweg, wenn ein Test isolierte Rechte benötigt).
+- `createPerson(page, { organisationId, rolleId, ... })` – legt eine Person mit einer bestehenden Rolle an. Unterstützt optional eine Klasse und eine zweite Rolle (`secondaryRolleId`) an derselben Schule/Klasse.
+- `createUserWithLernRollenInKlassen(page, { schuleId, lernRolleKlassen, ... })` – erstellt Schüler-Kontexte in **einem CREATE** mit Schule/Rolle plus Klasse/Rolle-Tupeln; unterstützt gleiche und unterschiedliche Lern-Rollen über Klassen.
+- `createPersonWithPersonenkontext(page, organisationName, rolleName, …)` – Name-basierte Lookup-Grenze: löst Organisation und Rolle per Name auf und legt die Person an.
+- `createRolleAndPersonWithPersonenkontext(page, { organisationId | organisationName, rollenArt, ... })` – legt **eine eigene Rolle** + Person an (Standardweg, wenn ein Test isolierte Rechte benötigt). Für `rollenArt: LERN` ist `klasseId` verpflichtend.
 - `createTeacherAndLogin(page)` – Convenience: Lehrkraft mit Email/Kalender/Adressbuch anlegen und direkt einloggen.
 - `addOrganisationenToPerson(page, personId, organisationIds[], rolleId)` – fügt einer Person eine oder mehrere Organisationen mit derselben Rolle hinzu.
 - `setTimeLimitPersonenkontext(...)`, `lockPerson(...)`, `setInbetriebnahmePasswort(...)`, `removeAllPersonenkontexte(...)`, `getEmailByPersonId(...)`, `getPersonId(...)`, `deletePerson(...)`.
@@ -122,23 +123,24 @@ Dynamisch angelegte Schulen werden vom globalen Teardown gelöscht. Deshalb werd
 
 ### Beispiel 1: Lehrkraft mit eigener Rolle anlegen
 
-Aus [tests/personen/PersonBearbeiten.spec.ts](../tests/personen/PersonBearbeiten.spec.ts):
+Beispiel aus [tests/personen/PersonBearbeiten.spec.ts](../tests/personen/PersonBearbeiten.spec.ts):
 
 ```ts
-const userInfoLehrer = await createRolleAndPersonWithPersonenkontext(
-  page,
-  testschuleName,
-  typeLehrer,
-  generateNachname(),
-  generateVorname(),
-  [await getServiceProviderId(page, email)],
-  generateRolleName(),
-);
+const schuleName: string = generateSchulname();
+const schuleId: string = await createSchule(page, schuleName, generateDienststellenNr());
+const userInfoLehrer = await createRolleAndPersonWithPersonenkontext(page, {
+  organisationId: schuleId,
+  rollenArt: typeLehrer,
+  familienname: generateNachname(),
+  vorname: generateVorname(),
+  serviceProviderNames: [email],
+  rollenName: generateRolleName(),
+});
 usernames.push(userInfoLehrer.username);
 rolleIds.push(userInfoLehrer.rolleId);
 ```
 
-Hier wird eine neue Rolle (`typeLehrer`) mit Service-Provider „email" an `testschuleName` erzeugt und gleich eine Person darauf gesetzt. Für neue Tests ist statt der festen Schule ein dynamisch erzeugter Schulname zu verwenden; die angelegten Daten werden nach dem Lauf durch das globale Teardown entfernt.
+Hier wird eine neue Schule und darauf eine neue Rolle (`typeLehrer`) mit Service-Provider „email" erzeugt und gleich eine Person darauf gesetzt. Die IDs der neu erstellten Schule und Klasse sollten an nachfolgende API-Helper weitergegeben werden.
 
 ### Beispiel 2: Person mit bestehender Rolle und Schule
 
@@ -178,6 +180,7 @@ Der Helper legt Rolle + Person an, vergibt die Rechte sequentiell (optimistic lo
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Person an existierender Rolle/Schule                                     | `createPersonWithPersonenkontext`                                                                             |
 | Person + neue, isolierte Rolle (eigene Rechte/Merkmale/Service-Provider) | `createRolleAndPersonWithPersonenkontext`                                                                     |
+| Schüler mit mehreren Klassen/Rollen in einem CREATE                       | `createUserWithLernRollenInKlassen`                                                                            |
 | Komplette Lehrkraft inkl. Login                                          | `createTeacherAndLogin`                                                                                       |
 | Person mit definierten Systemrechten + Login                             | `prepareAndLoginUserWithPermissions`                                                                          |
 | Klasse zu einer Schule                                                   | `createKlasse`                                                                                                |
@@ -186,7 +189,10 @@ Der Helper legt Rolle + Person an, vergibt die Rechte sequentiell (optimistic lo
 
 ## Wichtige Constraints
 
-- **Schulen können aktuell nicht gelöscht werden** → Test-Schulen aus [base/organisation.ts](../base/organisation.ts) wiederverwenden.
+- **Schüler-Setups brauchen immer Schule + Klasse(n):**
+  - Für `rollenArt: LERN` ist bei `createRolleAndPersonWithPersonenkontext` eine `klasseId` verpflichtend.
+  - Für mehrere Klassen/Rollen verwende `createUserWithLernRollenInKlassen(...)` statt nachträglicher Kontext-Rezepte.
+- **Schulen werden für neue Tests dynamisch erzeugt** (`createSchule(...)`) und vom globalen Teardown über den Prefix bereinigt; feste Schulen aus [base/organisation.ts](../base/organisation.ts) sind für neue Tests nicht zu verwenden.
 - **Systemrechte für Rollen sequentiell setzen** (Server nutzt optimistic locking auf der Rolle).
 - **Befristungs-Pflichtfeld:** Für Rollen mit Merkmal `befristungPflicht` wird in `createPerson` automatisch eine Befristung von 6 Monaten gesetzt.
 - **Login mit Test-User:** Nach `createPerson…` muss der Initial-Passwortwechsel durchlaufen werden – dafür gibt es `loginNewUserWithPasswordChange(username, password)` auf der `LoginViewPage`.
