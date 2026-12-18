@@ -1,5 +1,6 @@
 import { expect, type Locator, Page } from '@playwright/test';
 import { Autocomplete } from '../../../components/Autocomplete';
+import type { PersonManagementViewPage } from '../PersonManagementView.page';
 import { PersonCreationSuccessPage } from './PersonCreationSuccess.page';
 
 export interface PersonCreationParams {
@@ -107,6 +108,13 @@ export class PersonCreationViewPage {
   public async submit(): Promise<PersonCreationSuccessPage> {
     await this.page.getByTestId('person-creation-form-submit-button').click();
     return new PersonCreationSuccessPage(this.page, this.mode).waitForPageLoad();
+  }
+
+  public async discardChanges(): Promise<PersonManagementViewPage> {
+    const { PersonManagementViewPage } = await import('../PersonManagementView.page');
+    await this.page.getByTestId('person-creation-form-discard-button').click();
+    await this.page.getByTestId('confirm-unsaved-changes-button').click();
+    return new PersonManagementViewPage(this.page).waitForPageLoad();
   }
 
   private getHeadline(): Locator {
