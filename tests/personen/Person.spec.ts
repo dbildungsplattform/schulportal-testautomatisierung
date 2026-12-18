@@ -118,6 +118,10 @@ test.describe(`Testfälle für die Administration von Personen": Umgebung: ${pro
           [landesadminRolle],
         );
       });
+
+      await test.step(`Ungespeicherten Benutzer verwerfen`, async () => {
+        await personCreationView.discardChanges();
+      });
     },
   );
 
@@ -153,6 +157,10 @@ test.describe(`Testfälle für die Administration von Personen": Umgebung: ${pro
         await personCreationView.addRolle(rolleNames[0]);
         await personCreationView.addRolle(rolleNames[1]);
         await personCreationView.assertAvailableRollen([], [rolleNames[2], rolleNames[3]]);
+      });
+
+      await test.step(`Ungespeicherten Benutzer verwerfen`, async () => {
+        await personCreationView.discardChanges();
       });
     },
   );
