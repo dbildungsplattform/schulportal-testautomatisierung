@@ -18,8 +18,6 @@ import type {
   CreateOrganisationBodyParams,
   CreateOrganisationsbeziehungBodyParams,
   DbiamOrganisationError,
-  OrganisationByIdBodyParams,
-  OrganisationByNameBodyParams,
   OrganisationControllerFindOrganizations200Response,
   OrganisationResponse,
   OrganisationResponseLegacy,
@@ -41,10 +39,6 @@ import {
     CreateOrganisationsbeziehungBodyParamsToJSON,
     DbiamOrganisationErrorFromJSON,
     DbiamOrganisationErrorToJSON,
-    OrganisationByIdBodyParamsFromJSON,
-    OrganisationByIdBodyParamsToJSON,
-    OrganisationByNameBodyParamsFromJSON,
-    OrganisationByNameBodyParamsToJSON,
     OrganisationControllerFindOrganizations200ResponseFromJSON,
     OrganisationControllerFindOrganizations200ResponseToJSON,
     OrganisationResponseFromJSON,
@@ -72,11 +66,6 @@ import {
     UpdateOrganisationBodyParamsFromJSON,
     UpdateOrganisationBodyParamsToJSON,
 } from '../models';
-
-export interface OrganisationControllerAddZugehoerigeOrganisationRequest {
-    organisationId: string;
-    organisationByIdBodyParams: OrganisationByIdBodyParams;
-}
 
 export interface OrganisationControllerCreateOrganisationRequest {
     createOrganisationBodyParams: CreateOrganisationBodyParams;
@@ -116,7 +105,6 @@ export interface OrganisationControllerFindOrganizationsRequest {
     systemrechte?: Array<RollenSystemRechtEnum>;
     excludeTyp?: Array<OrganisationsTyp>;
     administriertVon?: Array<string>;
-    zugehoerigZu?: Array<string>;
     sortOrder?: OrganisationControllerFindOrganizationsSortOrderEnum;
     sortField?: OrganisationControllerFindOrganizationsSortFieldEnum;
     getChildrenRecursively?: boolean | null;
@@ -142,10 +130,6 @@ export interface OrganisationControllerGetParentsByIdsRequest {
     parentOrganisationsByIdsBodyParams: ParentOrganisationsByIdsBodyParams;
 }
 
-export interface OrganisationControllerGetZugehoerigeOrganisationenRequest {
-    organisationId: string;
-}
-
 export interface OrganisationControllerSearchOrganisationsForRelationshipsRequest {
     organisationId: string;
     offset?: number;
@@ -158,11 +142,6 @@ export interface OrganisationControllerUpdateOrganisationRequest {
     updateOrganisationBodyParams: UpdateOrganisationBodyParams;
 }
 
-export interface OrganisationControllerUpdateOrganisationNameRequest {
-    organisationId: string;
-    organisationByNameBodyParams: OrganisationByNameBodyParams;
-}
-
 /**
  * OrganisationenApi - interface
  * 
@@ -170,20 +149,6 @@ export interface OrganisationControllerUpdateOrganisationNameRequest {
  * @interface OrganisationenApiInterface
  */
 export interface OrganisationenApiInterface {
-    /**
-     * 
-     * @param {string} organisationId The ID of the parent organisation to which another organisation will be added as a subordinate.
-     * @param {OrganisationByIdBodyParams} organisationByIdBodyParams The ID of the child organisation that will be assigned to the parent organisation.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof OrganisationenApiInterface
-     */
-    organisationControllerAddZugehoerigeOrganisationRaw(requestParameters: OrganisationControllerAddZugehoerigeOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    organisationControllerAddZugehoerigeOrganisation(requestParameters: OrganisationControllerAddZugehoerigeOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
     /**
      * 
      * @param {CreateOrganisationBodyParams} createOrganisationBodyParams 
@@ -295,7 +260,6 @@ export interface OrganisationenApiInterface {
      * @param {Array<RollenSystemRechtEnum>} [systemrechte] 
      * @param {Array<OrganisationsTyp>} [excludeTyp] 
      * @param {Array<string>} [administriertVon] 
-     * @param {Array<string>} [zugehoerigZu] Liefert die Kind-Organisationen, die den angegebenen IDs zugehörig sind.
      * @param {'asc' | 'desc'} [sortOrder] Order to sort by.
      * @param {'name' | 'kennung'} [sortField] Field to sort by.
      * @param {boolean} [getChildrenRecursively] 
@@ -384,19 +348,6 @@ export interface OrganisationenApiInterface {
     organisationControllerGetRootOrganisation(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationResponse>;
 
     /**
-     * 
-     * @param {string} organisationId The id of an organization
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof OrganisationenApiInterface
-     */
-    organisationControllerGetZugehoerigeOrganisationenRaw(requestParameters: OrganisationControllerGetZugehoerigeOrganisationenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrganisationControllerFindOrganizations200Response>>;
-
-    /**
-     */
-    organisationControllerGetZugehoerigeOrganisationen(requestParameters: OrganisationControllerGetZugehoerigeOrganisationenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationControllerFindOrganizations200Response>;
-
-    /**
      * Search organisations that may be linked to the requested organisation.
      * @summary 
      * @param {string} organisationId The id of an organization
@@ -429,73 +380,12 @@ export interface OrganisationenApiInterface {
      */
     organisationControllerUpdateOrganisation(requestParameters: OrganisationControllerUpdateOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationResponse>;
 
-    /**
-     * 
-     * @param {string} organisationId The id of an organization
-     * @param {OrganisationByNameBodyParams} organisationByNameBodyParams 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof OrganisationenApiInterface
-     */
-    organisationControllerUpdateOrganisationNameRaw(requestParameters: OrganisationControllerUpdateOrganisationNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrganisationResponseLegacy>>;
-
-    /**
-     */
-    organisationControllerUpdateOrganisationName(requestParameters: OrganisationControllerUpdateOrganisationNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationResponseLegacy>;
-
 }
 
 /**
  * 
  */
 export class OrganisationenApi extends runtime.BaseAPI implements OrganisationenApiInterface {
-
-    /**
-     */
-    async organisationControllerAddZugehoerigeOrganisationRaw(requestParameters: OrganisationControllerAddZugehoerigeOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
-            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling organisationControllerAddZugehoerigeOrganisation.');
-        }
-
-        if (requestParameters.organisationByIdBodyParams === null || requestParameters.organisationByIdBodyParams === undefined) {
-            throw new runtime.RequiredError('organisationByIdBodyParams','Required parameter requestParameters.organisationByIdBodyParams was null or undefined when calling organisationControllerAddZugehoerigeOrganisation.');
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/organisationen/{organisationId}/zugehoerig`.replace(`{${"organisationId"}}`, encodeURIComponent(String(requestParameters.organisationId))),
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: OrganisationByIdBodyParamsToJSON(requestParameters.organisationByIdBodyParams),
-        }, initOverrides);
-
-        return new runtime.VoidApiResponse(response);
-    }
-
-    /**
-     */
-    async organisationControllerAddZugehoerigeOrganisation(requestParameters: OrganisationControllerAddZugehoerigeOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
-        await this.organisationControllerAddZugehoerigeOrganisationRaw(requestParameters, initOverrides);
-    }
 
     /**
      */
@@ -844,10 +734,6 @@ export class OrganisationenApi extends runtime.BaseAPI implements Organisationen
             queryParameters['administriertVon'] = requestParameters.administriertVon;
         }
 
-        if (requestParameters.zugehoerigZu) {
-            queryParameters['zugehoerigZu'] = requestParameters.zugehoerigZu;
-        }
-
         if (requestParameters.sortOrder !== undefined) {
             queryParameters['sortOrder'] = requestParameters.sortOrder;
         }
@@ -1129,47 +1015,6 @@ export class OrganisationenApi extends runtime.BaseAPI implements Organisationen
     }
 
     /**
-     */
-    async organisationControllerGetZugehoerigeOrganisationenRaw(requestParameters: OrganisationControllerGetZugehoerigeOrganisationenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrganisationControllerFindOrganizations200Response>> {
-        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
-            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling organisationControllerGetZugehoerigeOrganisationen.');
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/organisationen/{organisationId}/zugehoerig`.replace(`{${"organisationId"}}`, encodeURIComponent(String(requestParameters.organisationId))),
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => OrganisationControllerFindOrganizations200ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async organisationControllerGetZugehoerigeOrganisationen(requestParameters: OrganisationControllerGetZugehoerigeOrganisationenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationControllerFindOrganizations200Response> {
-        const response = await this.organisationControllerGetZugehoerigeOrganisationenRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Search organisations that may be linked to the requested organisation.
      * 
      */
@@ -1258,7 +1103,7 @@ export class OrganisationenApi extends runtime.BaseAPI implements Organisationen
 
         const response = await this.request({
             path: `/api/organisationen/{organisationId}`.replace(`{${"organisationId"}}`, encodeURIComponent(String(requestParameters.organisationId))),
-            method: 'PUT',
+            method: 'PATCH',
             headers: headerParameters,
             query: queryParameters,
             body: UpdateOrganisationBodyParamsToJSON(requestParameters.updateOrganisationBodyParams),
@@ -1271,54 +1116,6 @@ export class OrganisationenApi extends runtime.BaseAPI implements Organisationen
      */
     async organisationControllerUpdateOrganisation(requestParameters: OrganisationControllerUpdateOrganisationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationResponse> {
         const response = await this.organisationControllerUpdateOrganisationRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     */
-    async organisationControllerUpdateOrganisationNameRaw(requestParameters: OrganisationControllerUpdateOrganisationNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrganisationResponseLegacy>> {
-        if (requestParameters.organisationId === null || requestParameters.organisationId === undefined) {
-            throw new runtime.RequiredError('organisationId','Required parameter requestParameters.organisationId was null or undefined when calling organisationControllerUpdateOrganisationName.');
-        }
-
-        if (requestParameters.organisationByNameBodyParams === null || requestParameters.organisationByNameBodyParams === undefined) {
-            throw new runtime.RequiredError('organisationByNameBodyParams','Required parameter requestParameters.organisationByNameBodyParams was null or undefined when calling organisationControllerUpdateOrganisationName.');
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        const response = await this.request({
-            path: `/api/organisationen/{organisationId}/name`.replace(`{${"organisationId"}}`, encodeURIComponent(String(requestParameters.organisationId))),
-            method: 'PATCH',
-            headers: headerParameters,
-            query: queryParameters,
-            body: OrganisationByNameBodyParamsToJSON(requestParameters.organisationByNameBodyParams),
-        }, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => OrganisationResponseLegacyFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async organisationControllerUpdateOrganisationName(requestParameters: OrganisationControllerUpdateOrganisationNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrganisationResponseLegacy> {
-        const response = await this.organisationControllerUpdateOrganisationNameRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

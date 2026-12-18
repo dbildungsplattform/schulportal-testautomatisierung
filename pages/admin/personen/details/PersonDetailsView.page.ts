@@ -268,12 +268,29 @@ export class PersonDetailsViewPage {
     await this.buttonConfirmAddSchulzuordnung.click();
   }
 
-  public async addSoftwareToken(): Promise<void> {
+  public async addSoftwareTokenAndCloseDialog(): Promise<void> {
+    await this.addSoftwareToken();
+    await this.page.getByTestId('close-software-token-dialog-button').click();
+  }
+
+  public async addSoftwareTokenAndPrintQRCode(): Promise<void> {
+    await this.addSoftwareToken();
+    await expect(this.page.getByTestId('software-token-dialog-qr-code')).toBeVisible();
+
+    // this is ugly, but the official recommendation: https://playwright.dev/docs/dialogs#print-dialogs
+    await this.page.evaluate('(() => {window.waitForPrintDialog = new Promise(f => window.print = f);})()');
+    await this.page.getByTestId('print-software-token-dialog-button').click();
+    await this.page.waitForFunction('window.waitForPrintDialog');
+  }
+
+  private async addSoftwareToken(): Promise<void> {
+    await this.page.getByTestId('open-2FA-dialog-icon').click();
     const dialogHeadline: Locator = this.page
       .getByTestId('two-factor-authentication-dialog')
       .getByTestId('layout-card-headline');
-
-    await this.page.getByTestId('open-2FA-dialog-icon').click();
+    await expect(
+      this.page.getByTestId('two-factor-authentication-dialog').getByTestId('close-layout-card-button'),
+    ).toBeVisible();
     await expect(dialogHeadline).toHaveText('Zwei-Faktor-Authentifizierung einrichten');
     await expect(this.page.getByTestId('software-token-radio-button')).toHaveText('Software-Token einrichten');
     await expect(
@@ -283,7 +300,8 @@ export class PersonDetailsViewPage {
     await waitForAPIResponse(this.page, '2fa-token/**/');
     await expect(dialogHeadline).toHaveText('Software-Token einrichten');
     await expect(this.page.getByTestId('software-token-dialog-text')).toHaveText('QR-Code scannen oder ausdrucken.');
-    await this.page.getByTestId('close-software-token-dialog-button').click();
+    await expect(this.page.getByTestId('software-token-dialog-qr-code')).toBeVisible();
+    await expect(this.page.getByTestId('print-software-token-dialog-button')).toBeVisible();
   }
 
   public async resetSoftwareToken(): Promise<void> {
@@ -403,8 +421,14 @@ export class PersonDetailsViewPage {
 
   public async check2FASetup(hasBeenSetup: boolean): Promise<void> {
     if (hasBeenSetup) {
-      await expect(this.page.getByTestId('software-factor-setup-text')).toBeVisible();
-      await expect(this.page.getByTestId('two-factor-reset-info-text')).toBeVisible();
+      const setupText = this.page.getByTestId('software-factor-setup-text');
+      await expect(setupText).toBeVisible();
+      await expect(setupText).toHaveText('Für diesen Benutzer ist aktuell ein Software-Token eingerichtet.');
+      const resetInfoText = this.page.getByTestId('two-factor-reset-info-text');
+      await expect(resetInfoText).toBeVisible();
+      await expect(resetInfoText).toHaveText(
+        'Um einen neuen Token einzurichten, muss der aktuelle Token durch die schulischen Administratorinnen und Administratoren zurückgesetzt werden.',
+      );
     } else {
       await expect(this.page.getByTestId('two-factor-not-setup-text')).toBeVisible();
     }
