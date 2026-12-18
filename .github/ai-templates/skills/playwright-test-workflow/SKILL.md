@@ -87,14 +87,14 @@ For each scenario in the description, determine:
 #### Step 3.2 — Check required API wrappers
 
 Check in `base/api/` and `tests/helpers/` whether all helper functions for test-data setup exist.
-Reference: [docs/testdaten.md](../../../docs/testdaten.md).
+Reference: [docs/testdaten.md](../../../../docs/testdaten.md).
 
 - **All wrappers present** → continue with step 3.3.
 - **Missing wrappers** → add them to `base/api/` before the test implementation, then continue with step 3.3.
 
-> **Constraint reminder:** Always create Schüler with Schule + Klasse together (`LERN_NOT_AT_SCHULE_AND_KLASSE`).
-> Multi-Klasse scenarios: `createPersonWithZweiKlassenKontexte` instead of CREATE+COMMIT.
-> Always create Schulen dynamically via API — no static constants from `base/organisation.ts`.
+> **Helper reminder:** Use the helper decision table in [docs/testdaten.md](../../../../docs/testdaten.md) for Schüler/multi-Klasse setup and keep specs free of manual tuple/CREATE recipes.
+> Prefer ID-first helper params when Schule/Klasse IDs are already known; use names only at explicit lookup/UI boundaries.
+> Always create Schulen dynamically via API for new tests; do not use static constants from `base/organisation.ts`.
 
 #### Step 3.3 — Present the test-data plan to the user for approval
 
@@ -115,6 +115,7 @@ Output format:
 - `createSchule(...)` → schoolA
 - `createKlasse(...)` → classA1, classA2
 - `createRolleAndPersonWithPersonenkontext(...)` × 3 → studentsSingleClass_A
+- `createUserWithLernRollenInKlassen(...)` → studentsMultiClass_A
 - ...
 
 ### Cleanup
