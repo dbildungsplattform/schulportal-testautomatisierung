@@ -6,15 +6,74 @@ on:
   schedule:
     - cron: '45 6 * * *'
       timezone: 'Europe/Berlin'
+  workflow_dispatch:
 
 jobs:
+  # --------------------------
+  # Determine the release deployed on Stage, so the tests match its features
+  # --------------------------
+  resolve_stage_release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      playwright_git_ref: ${{ steps.resolve.outputs.playwright_git_ref }}
+    steps:
+      - name: Resolve Playwright ref from latest successful staging rollout
+        id: resolve
+        env:
+          # Fine-grained token with "Actions: read" on dBildungsplattform/spsh-app-release (private)
+          RELEASE_TOKEN: ${{ secrets.SPSH_APP_RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_REPO: dBildungsplattform/spsh-app-release
+          ROLLOUT_WORKFLOW: rollout-to-instance.yml
+        run: |
+          fallback() {
+            echo "::warning::$1 Falling back to Playwright tests from main."
+            echo "playwright_git_ref=main" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          [ -n "$RELEASE_TOKEN" ] || fallback "Secret SPSH_APP_RELEASE_TOKEN is not set."
+
+          # Run titles look like "Rollout of <release_tag> to <target_instances>"
+          RUNS=$(GH_TOKEN="$RELEASE_TOKEN" gh api \
+            "repos/$RELEASE_REPO/actions/workflows/$ROLLOUT_WORKFLOW/runs?per_page=50" \
+            --jq '.workflow_runs[]
+                  | select(.display_title | test("^Rollout of \\S+ to (staging|all)$"))
+                  | "\(.id) \(.display_title | split(" ")[2])"') \
+            || fallback "Could not read rollout runs of $RELEASE_REPO."
+
+          RELEASE_TAG=""
+          while read -r RUN_ID TAG; do
+            [ -n "$RUN_ID" ] || continue
+            STAGING_RESULT=$(GH_TOKEN="$RELEASE_TOKEN" gh api \
+              "repos/$RELEASE_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name == "staging / rollout")][0].conclusion // ""') || continue
+            if [ "$STAGING_RESULT" = "success" ]; then
+              RELEASE_TAG="$TAG"
+              echo "Latest successful staging rollout: run $RUN_ID with release $RELEASE_TAG"
+              break
+            fi
+          done <<< "$RUNS"
+
+          [ -n "$RELEASE_TAG" ] || fallback "No successful staging rollout found."
+          [[ "$RELEASE_TAG" =~ ^[0-9A-Za-z._-]+$ ]] || fallback "Unexpected release tag format '$RELEASE_TAG'."
+
+          GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --silent \
+            || fallback "Tag $RELEASE_TAG does not exist in $GITHUB_REPOSITORY."
+
+          echo "Using Playwright tests from tag $RELEASE_TAG"
+          echo "playwright_git_ref=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
   stage_smoke_test:
+    needs: resolve_stage_release
     uses: ./.github/workflows/run-playwright.yml
     with:
       frontendHostname: spsh.staging.spsh.dbildungsplattform.de
-      tag: stage-smoke
+      test_tag: stage-smoke
       browser: chromium
-      playwright_branch: main
+      playwright_git_ref: ${{ needs.resolve_stage_release.outputs.playwright_git_ref }}
       send_notifications: true
     secrets:
       USER: ${{ secrets.USER }}

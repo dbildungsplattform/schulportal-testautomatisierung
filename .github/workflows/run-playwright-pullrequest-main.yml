@@ -112,9 +112,9 @@ jobs:
     needs: determine_frontend_hostname
     with:
       frontendHostname: ${{ needs.determine_frontend_hostname.outputs.fe_host }}
-      tag: dev
+      test_tag: dev
       browser: chromium
-      playwright_branch: ${{ needs.determine_frontend_hostname.outputs.pr_branch }}
+      playwright_git_ref: ${{ needs.determine_frontend_hostname.outputs.pr_branch }}
     secrets:
       USER: ${{ secrets.USER }}
       PW: ${{ secrets.PW }}
