@@ -288,9 +288,9 @@ export class PersonManagementViewPage extends AbstractAdminPage {
   }
 
   public async checkSchuelerVersetzenInProgress(): Promise<void> {
-    const progressbar: Locator = this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-progressbar');
+    const progressbar: Locator = this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-progress');
     await expect(progressbar).toBeVisible();
-    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-close-button')).toBeHidden();
+    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-finish')).toBeHidden();
     // Warte bis Progressbar zu 100% abgeschlossen ist
     await expect(progressbar).toHaveAttribute('aria-valuenow', '100', { timeout: 10000 });
   }
@@ -298,11 +298,11 @@ export class PersonManagementViewPage extends AbstractAdminPage {
   public async checkSchuelerVersetzenSuccessDialog(): Promise<void> {
     await expect(this.schuelerVersetzenDialogCard).toBeVisible();
     await expect(this.schuelerVersetzenDialogCard.getByTestId('layout-card-headline')).toHaveText('Schüler versetzen');
-    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-success-text')).toHaveText(
+    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-success')).toHaveText(
       'Die ausgewählten Schülerinnen und Schüler wurden erfolgreich versetzt.',
     );
-    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-progressbar')).toHaveText('100%');
-    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-close-button')).toBeVisible();
+    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-progress')).toHaveText('100%');
+    await expect(this.schuelerVersetzenDialogCard.getByTestId('bulk-change-klasse-finish')).toBeVisible();
   }
 
   public async checkSchuelerVersetzenErrorDialog(expectedErrors: 'all' | 'schule' | 'rolle'): Promise<void> {

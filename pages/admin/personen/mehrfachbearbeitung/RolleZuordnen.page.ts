@@ -48,7 +48,7 @@ export class RolleZuordnenPage {
   }
 
   public async closeModal(): Promise<PersonManagementViewPage> {
-    await this.layoutCard.getByTestId('rolle-modify-close-button').click();
+    await this.layoutCard.getByTestId('rolle-modify-finish').click();
     return new PersonManagementViewPage(this.page).waitForPageLoad();
   }
 
@@ -130,7 +130,7 @@ export class RolleZuordnenPage {
     await expect(this.layoutCard).toBeVisible();
     await expect(this.layoutCard.getByTestId('layout-card-headline')).toHaveText('Rolle zuordnen');
     await expect(this.layoutCard).toContainText('Die Rolle wurde erfolgreich zugeordnet.');
-    await expect(this.layoutCard.getByTestId('rolle-modify-close-button')).toBeVisible();
+    await expect(this.layoutCard.getByTestId('rolle-modify-finish')).toBeVisible();
   }
 
   public async assertErrorDialog(
