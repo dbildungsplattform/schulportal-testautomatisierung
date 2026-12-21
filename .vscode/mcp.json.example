@@ -1,17 +1,10 @@
 {
   "servers": {
-    "jira": {
-      "type": "stdio",
-      "command": "${env:HOME}/.local/bin/uvx",
-      "env": {
-        "TOOLSETS": "all"
-      },
-      "args": [
-        "mcp-atlassian",
-        "--env-file",
-        "${workspaceFolder}/.env.mcp",
-        "--read-only"
-      ]
+    "jira-mcp": {
+      "command": "poetry",
+      "args": ["run", "python", "server.py"],
+      "cwd": "/path/to/jira-mcp",
+      "env": {}
     },
     "playwright": {
       "command": "npx",

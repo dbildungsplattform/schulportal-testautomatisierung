@@ -16,6 +16,7 @@ apis/PersonenkontextApi.ts
 apis/ProviderApi.ts
 apis/RolleApi.ts
 apis/StatusApi.ts
+apis/UserinfoApi.ts
 apis/VidisApi.ts
 apis/index.ts
 index.ts
@@ -42,12 +43,10 @@ models/DbiamCreatePersonenkontextBodyParams.ts
 models/DbiamImportError.ts
 models/DbiamOrganisationError.ts
 models/DbiamPersonError.ts
-models/DbiamPersonenkontextBodyParams.ts
 models/DbiamPersonenkontextError.ts
 models/DbiamPersonenkontexteUpdateError.ts
 models/DbiamPrivacyIdeaAdministrationError.ts
 models/DbiamRolleError.ts
-models/DbiamUpdatePersonenkontexteBodyParams.ts
 models/EmailAddressStatus.ts
 models/EmailChangedBodyParams.ts
 models/FeatureFlagResponse.ts
@@ -62,13 +61,13 @@ models/ImportVorgangResponse.ts
 models/ImportVorgangStatusResponse.ts
 models/ImportedUserResponse.ts
 models/ImportvorgangByIdBodyParams.ts
+models/LandesbedienstetenzuordnungHinzufuegenBodyParams.ts
 models/LockUserBodyParams.ts
 models/LoeschungResponse.ts
 models/ManageableServiceProviderListEntryResponse.ts
 models/ManageableServiceProviderResponse.ts
 models/ManageableServiceProviderSimpleListEntryResponse.ts
 models/MeldungResponse.ts
-models/OperationContext.ts
 models/OrganisationByIdBodyParams.ts
 models/OrganisationByNameBodyParams.ts
 models/OrganisationControllerFindOrganizations200Response.ts
@@ -123,10 +122,11 @@ models/PersonendatensatzResponse.ts
 models/PersonenkontextResponse.ts
 models/PersonenkontextResponseLoeschung.ts
 models/PersonenkontextRolleFieldsResponse.ts
-models/PersonenkontextWorkflowResponse.ts
 models/PersonenkontexteUpdateResponse.ts
 models/Personenstatus.ts
 models/PersonenuebersichtBodyParams.ts
+models/PersonenzuordnungBodyParams.ts
+models/PersonenzuordnungenBearbeitenBodyParams.ts
 models/PrivacyIdeaErrorEnum.ts
 models/ProviderControllerFindRollenerweiterungenByServiceProviderId200Response.ts
 models/ProviderControllerFindRollenerweiterungenByServiceProviderId200ResponseAllOf.ts
@@ -170,6 +170,7 @@ models/UpdateOrganisationBodyParams.ts
 models/UpdatePersonBodyParams.ts
 models/UpdateRolleBodyParams.ts
 models/UpdateServiceProviderBodyParams.ts
+models/UserExternalDataUserinfoResponse.ts
 models/UserExternalDataV2BodyParams.ts
 models/UserExternalDataV2PersonenkontextResponse.ts
 models/UserExternalDataV2Response.ts

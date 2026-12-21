@@ -71,7 +71,7 @@ test.describe(`Testfälle für das eigene Profil anzeigen: Umgebung: ${process.e
             ? await createKlasse(page, schuleId, zuordnungen[0].klassenName)
             : undefined;
           const userInfo: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
-            organisationName: zuordnungen[0].organisationsname,
+            organisationId: schuleId,
             rollenArt: zuordnungen[0].rollenart,
             rollenMerkmalNamen,
             familienname: personalData.nachname,

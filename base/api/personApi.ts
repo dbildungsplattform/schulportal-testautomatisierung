@@ -30,12 +30,11 @@ import {
   DbiamCreatePersonWithPersonenkontexteBodyParams,
   DBiamPersonenuebersichtResponse,
   DBiamPersonResponse,
-  DbiamUpdatePersonenkontexteBodyParams,
   LockUserBodyParams,
-  OperationContext,
   PersonControllerFindPersons200Response,
   PersonendatensatzResponse,
   PersonenkontexteUpdateResponse,
+  PersonenzuordnungenBearbeitenBodyParams,
   PersonLockResponse,
   RollenArt,
   RollenMerkmal,
@@ -91,41 +90,39 @@ function toUserInfo(createdPerson: DBiamPersonResponse): UserInfo {
   };
 }
 
-async function commitPersonenkontexteWithRetry(
+async function updatePersonenkontexteWithRetry(
   page: Page,
   personId: string,
   buildPersonenkontexte: (
     personenuebersicht: DBiamPersonenuebersichtResponse,
-  ) => DbiamUpdatePersonenkontexteBodyParams['personenkontexte'] | null,
+  ) => PersonenzuordnungenBearbeitenBodyParams['personenkontexte'] | null,
   validate?: (result: PersonenkontexteUpdateResponse) => void,
-  operationContext?: OperationContext,
 ): Promise<void> {
   const personenuebersichtApi: DbiamPersonenuebersichtApi = constructPersonenuebersichtApi(page);
-  const personenkontextApi: PersonenkontextApi = constructPersonenkontextApi(page);
+  const personenApi: PersonenApi = constructPersonenApi(page);
 
   for (let attempt: number = 0; attempt < 3; attempt++) {
     const personenuebersicht: DBiamPersonenuebersichtResponse = await personenuebersichtApi
       .dBiamPersonenuebersichtControllerFindPersonenuebersichtenByPersonRaw({ personId })
       .then((response) => response.value());
 
-    const personenkontexte: DbiamUpdatePersonenkontexteBodyParams['personenkontexte'] | null =
+    const personenkontexte: PersonenzuordnungenBearbeitenBodyParams['personenkontexte'] | null =
       buildPersonenkontexte(personenuebersicht);
     if (personenkontexte === null) {
       continue;
     }
 
-    const dbiamUpdatePersonenkontexteBodyParams: DbiamUpdatePersonenkontexteBodyParams = {
+    const personenzuordnungenBearbeitenBodyParams: PersonenzuordnungenBearbeitenBodyParams = {
       lastModified: personenuebersicht.lastModifiedZuordnungen ?? undefined,
       count: personenuebersicht.zuordnungen.length,
       personenkontexte,
-      operationContext: operationContext ?? OperationContext.PersonAnlegen,
     };
 
     try {
       const response: ApiResponse<PersonenkontexteUpdateResponse> =
-        await personenkontextApi.dbiamPersonenkontextWorkflowControllerCommitRaw({
+        await personenApi.personenkontextControllerEditPersonenzuordnungenRaw({
           personId,
-          dbiamUpdatePersonenkontexteBodyParams,
+          personenzuordnungenBearbeitenBodyParams,
         });
       expect(response.raw.status).toBe(200);
       validate?.(await response.value());
@@ -140,7 +137,7 @@ async function commitPersonenkontexteWithRetry(
   }
 
   throw new Error(
-    `Unable to commit personenkontexte for person ${personId} after 3 attempts because required source data was not available.`,
+    `Unable to update personenkontexte for person ${personId} after 3 attempts because required source data was not available.`,
   );
 }
 
@@ -148,52 +145,102 @@ export async function freshLoginPage(page: Page): Promise<LoginViewPage> {
   return (await FromAnywhere(page).start()).navigateToLogin();
 }
 
-interface CreatePersonParams {
+interface CreatePersonBaseParams {
   organisationId: string;
-  rolleId: string;
   familienname?: string;
   vorname?: string;
   koPersNr?: string;
-  klasseId?: string;
   merkmalNames?: Set<RollenMerkmal>;
+}
+
+interface CreatePersonParams extends CreatePersonBaseParams {
+  rolleId: string;
+  klasseId?: string;
   secondaryRolleId?: string;
 }
 
-export async function createPerson(page: Page, params: CreatePersonParams): Promise<UserInfo> {
+interface LernRolleKlasseZuordnung {
+  klasseId: string;
+  rolleId: string;
+}
+
+type Personenkontexte = DbiamCreatePersonWithPersonenkontexteBodyParams['createPersonenkontexte'];
+
+function buildCreatePersonenkontexte(params: CreatePersonParams): Personenkontexte {
+  const { organisationId, rolleId, klasseId, secondaryRolleId } = params;
+
+  const createPersonenkontexte: Personenkontexte = [
+    {
+      organisationId,
+      rolleId,
+    },
+  ];
+
+  if (klasseId) {
+    createPersonenkontexte.push({
+      organisationId: klasseId,
+      rolleId,
+    });
+  }
+
+  if (secondaryRolleId) {
+    createPersonenkontexte.push({
+      organisationId,
+      rolleId: secondaryRolleId,
+    });
+    if (klasseId) {
+      createPersonenkontexte.push({
+        organisationId: klasseId,
+        rolleId: secondaryRolleId,
+      });
+    }
+  }
+
+  return createPersonenkontexte;
+}
+
+function buildCreatePersonenkontexteForLernRollen(
+  organisationId: string,
+  lernRolleKlassen: LernRolleKlasseZuordnung[],
+): Personenkontexte {
+  if (lernRolleKlassen.length === 0) {
+    throw new Error('At least one Lern-Rolle/Klasse tuple is required.');
+  }
+
+  const rolleIdsWithSchulkontext: Set<string> = new Set<string>();
+  const createPersonenkontexte: Personenkontexte = [];
+
+  for (const lernRolleKlasse of lernRolleKlassen) {
+    if (!rolleIdsWithSchulkontext.has(lernRolleKlasse.rolleId)) {
+      createPersonenkontexte.push({
+        organisationId,
+        rolleId: lernRolleKlasse.rolleId,
+      });
+      rolleIdsWithSchulkontext.add(lernRolleKlasse.rolleId);
+    }
+
+    createPersonenkontexte.push({
+      organisationId: lernRolleKlasse.klasseId,
+      rolleId: lernRolleKlasse.rolleId,
+    });
+  }
+
+  return createPersonenkontexte;
+}
+
+async function createPersonWithContexts(
+  page: Page,
+  params: CreatePersonBaseParams,
+  createPersonenkontexte: Personenkontexte,
+): Promise<UserInfo> {
   try {
-    const { organisationId, rolleId, familienname, vorname, koPersNr, klasseId, merkmalNames, secondaryRolleId } =
-      params;
+    const { familienname, vorname, koPersNr, merkmalNames } = params;
 
     const createPersonBodyParams: DbiamCreatePersonWithPersonenkontexteBodyParams = {
       familienname: familienname || generateNachname(),
       vorname: vorname || generateVorname(),
-      createPersonenkontexte: [
-        {
-          organisationId: organisationId,
-          rolleId: rolleId,
-        },
-      ],
+      createPersonenkontexte,
     };
-
-    if (klasseId) {
-      createPersonBodyParams.createPersonenkontexte.push({
-        organisationId: klasseId,
-        rolleId: rolleId,
-      });
-    }
-
-    if (secondaryRolleId) {
-      createPersonBodyParams.createPersonenkontexte.push({
-        organisationId: organisationId,
-        rolleId: secondaryRolleId,
-      });
-      if (klasseId) {
-        createPersonBodyParams.createPersonenkontexte.push({
-          organisationId: klasseId,
-          rolleId: secondaryRolleId,
-        });
-      }
-    }
 
     if (koPersNr) {
       createPersonBodyParams.personalnummer = koPersNr;
@@ -226,37 +273,34 @@ export async function createPerson(page: Page, params: CreatePersonParams): Prom
   }
 }
 
-export async function createUserWithLernRollenInDifferentKlassen(
-  page: Page,
-  schuleId: string,
-  primaryRolleId: string,
-  secondaryRolleId: string,
-  primaryKlasseId: string,
-  secondaryKlasseId: string,
-): Promise<UserInfo> {
-  try {
-    const personenkontextApi: PersonenkontextApi = constructPersonenkontextApi(page);
-    const response: ApiResponse<DBiamPersonResponse> =
-      await personenkontextApi.dbiamPersonenkontextWorkflowControllerCreatePersonWithPersonenkontexteRaw({
-        dbiamCreatePersonWithPersonenkontexteBodyParams: {
-          familienname: generateNachname(),
-          vorname: generateVorname(),
-          createPersonenkontexte: [
-            { organisationId: schuleId, rolleId: primaryRolleId },
-            { organisationId: primaryKlasseId, rolleId: primaryRolleId },
-            { organisationId: schuleId, rolleId: secondaryRolleId },
-            { organisationId: secondaryKlasseId, rolleId: secondaryRolleId },
-          ],
-        },
-      });
-    expect(response.raw.status).toBe(201);
-    const createdPerson: DBiamPersonResponse = await response.value();
+export async function createPerson(page: Page, params: CreatePersonParams): Promise<UserInfo> {
+  return createPersonWithContexts(page, params, buildCreatePersonenkontexte(params));
+}
 
-    return toUserInfo(createdPerson);
-  } catch (error) {
-    console.error('[ERROR] createUserWithLernRollenInDifferentKlassen failed:', error);
-    throw error;
-  }
+interface CreateUserWithLernRollenInKlassenParams {
+  schuleId: string;
+  lernRolleKlassen: LernRolleKlasseZuordnung[];
+  familienname?: string;
+  vorname?: string;
+}
+
+export async function createUserWithLernRollenInKlassen(
+  page: Page,
+  params: CreateUserWithLernRollenInKlassenParams,
+): Promise<UserInfo> {
+  const createPersonenkontexte: Personenkontexte = buildCreatePersonenkontexteForLernRollen(
+    params.schuleId,
+    params.lernRolleKlassen,
+  );
+  return createPersonWithContexts(
+    page,
+    {
+      organisationId: params.schuleId,
+      familienname: params.familienname,
+      vorname: params.vorname,
+    },
+    createPersonenkontexte,
+  );
 }
 
 export async function createPersonWithPersonenkontext(
@@ -267,7 +311,6 @@ export async function createPersonWithPersonenkontext(
   familienname?: string,
   koPersNr?: string,
 ): Promise<UserInfo> {
-  // Organisation wird nicht angelegt, da diese zur Zeit nicht gelöscht werden kann
   const organisationId: string = await getOrganisationId(page, organisationName);
   const rolleId: string = await getRolleId(page, rolleName);
   const userInfo: UserInfo = await createPerson(page, {
@@ -280,8 +323,17 @@ export async function createPersonWithPersonenkontext(
   return userInfo;
 }
 
-interface CreateRolleAndPersonWithPersonenkontextParams {
-  organisationName: string;
+type OrganisationReferenceParams =
+  | {
+      organisationId: string;
+      organisationName?: never;
+    }
+  | {
+      organisationName: string;
+      organisationId?: never;
+    };
+
+type CreateRolleAndPersonWithPersonenkontextParams = OrganisationReferenceParams & {
   rollenArt: RollenArt;
   serviceProviderNames?: string[];
   rollenName?: string;
@@ -291,14 +343,18 @@ interface CreateRolleAndPersonWithPersonenkontextParams {
   koPersNr?: string;
   rollenMerkmalNamen?: Set<RollenMerkmal>;
   systemrechte?: Set<RollenSystemRechtEnum>;
-}
+};
 
 export async function createRolleAndPersonWithPersonenkontext(
   page: Page,
   params: CreateRolleAndPersonWithPersonenkontextParams,
 ): Promise<UserInfo> {
-  // Organisation wird nicht angelegt, da diese zur Zeit nicht gelöscht werden kann
-  const organisationId: string = await getOrganisationId(page, params.organisationName);
+  const organisationId: string = params.organisationId ?? (await getOrganisationId(page, params.organisationName));
+  const organisationLabel: string = params.organisationName ?? organisationId;
+
+  if (params.rollenArt === RollenArt.Lern && !params.klasseId) {
+    throw new Error('Creating Schüler requires a Schule and at least one Klasse (klasseId is required).');
+  }
 
   let serviceProviderIds = new Set<string>();
   if (params.serviceProviderNames && params.serviceProviderNames.length > 0) {
@@ -314,7 +370,7 @@ export async function createRolleAndPersonWithPersonenkontext(
     );
     if (missingServiceProviderNames.length > 0) {
       throw new Error(
-        `The following service providers were not found in the organization ${params.organisationName}: ${missingServiceProviderNames.join(
+        `The following service providers were not found in the organization ${organisationLabel}: ${missingServiceProviderNames.join(
           ', ',
         )}`,
       );
@@ -347,7 +403,7 @@ export async function createRolleAndPersonWithPersonenkontext(
 
 export async function removeAllPersonenkontexte(page: Page, personId: string): Promise<void> {
   try {
-    await commitPersonenkontexteWithRetry(page, personId, () => [], undefined, OperationContext.PersonBearbeiten);
+    await updatePersonenkontexteWithRetry(page, personId, () => []);
   } catch (error) {
     console.error('[ERROR] removeAllPersonenkontexte failed:', error);
     throw error;
@@ -385,10 +441,9 @@ export async function addOrganisationenToPerson(
   personId: string,
   organisationIds: string[],
   rolleId: string,
-  operationContext?: OperationContext,
 ): Promise<void> {
   try {
-    await commitPersonenkontexteWithRetry(
+    await updatePersonenkontexteWithRetry(
       page,
       personId,
       (personenuebersicht) => {
@@ -396,7 +451,6 @@ export async function addOrganisationenToPerson(
           return null;
         }
         return organisationIds.map((organisationId) => ({
-          personId,
           organisationId,
           rolleId,
         }));
@@ -404,7 +458,6 @@ export async function addOrganisationenToPerson(
       (result) => {
         expect(result.dBiamPersonenkontextResponses.length).toBe(organisationIds.length);
       },
-      operationContext,
     );
   } catch (error) {
     console.error('[ERROR] addOrganisationenToPerson failed:', error);
@@ -496,21 +549,15 @@ export async function setTimeLimitPersonenkontext(
   timeLimit: Date,
 ): Promise<void> {
   try {
-    await commitPersonenkontexteWithRetry(
-      page,
-      personId,
-      (personenuebersicht) =>
-        personenuebersicht.zuordnungen.map((zuordnung) => ({
-          personId,
-          organisationId: zuordnung.sskId,
-          rolleId: zuordnung.rolleId,
-          befristung:
-            zuordnung.sskId === organisationId && zuordnung.rolleId === rolleId
-              ? timeLimit
-              : (zuordnung.befristung ?? undefined),
-        })),
-      undefined,
-      OperationContext.PersonBearbeiten,
+    await updatePersonenkontexteWithRetry(page, personId, (personenuebersicht) =>
+      personenuebersicht.zuordnungen.map((zuordnung) => ({
+        organisationId: zuordnung.sskId,
+        rolleId: zuordnung.rolleId,
+        befristung:
+          zuordnung.sskId === organisationId && zuordnung.rolleId === rolleId
+            ? timeLimit
+            : (zuordnung.befristung ?? undefined),
+      })),
     );
   } catch (error) {
     console.error('[ERROR] setTimeLimitPersonenkontext failed:', error);

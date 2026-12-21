@@ -1,12 +1,10 @@
 import { Download, Page, PlaywrightTestArgs } from '@playwright/test';
-import { OperationContext } from '../../base/api/generated';
 import { RollenArt } from '../../base/api/generated/models/RollenArt';
-import { createKlasse, createSchule } from '../../base/api/organisationApi';
+import { createKlasse, createSchule, getOrganisationId } from '../../base/api/organisationApi';
 import {
   addOrganisationenToPerson,
   createPerson,
-  createPersonWithPersonenkontext,
-  createUserWithLernRollenInDifferentKlassen,
+  createUserWithLernRollenInKlassen,
   UserInfo,
 } from '../../base/api/personApi';
 import { createRolle, getRolleId } from '../../base/api/rolleApi';
@@ -52,18 +50,20 @@ const LERN_ROLLE_ENTZIEHEN_KLASSEN_VARIANTEN: { bezeichnung: string; unterschied
 
 async function createUsersWithRolle(
   page: PlaywrightTestArgs['page'],
-  schuleId: string,
-  rolleId: string,
-  count: number,
-  klasseId?: string,
-  secondaryRolleId?: string,
+  params: {
+    schuleId: string;
+    rolleId: string;
+    count: number;
+    klasseId?: string;
+    secondaryRolleId?: string;
+  },
 ): Promise<UserInfo[]> {
-  return createMany(count, () =>
+  return createMany(params.count, () =>
     createPerson(page, {
-      organisationId: schuleId,
-      rolleId,
-      klasseId,
-      secondaryRolleId,
+      organisationId: params.schuleId,
+      rolleId: params.rolleId,
+      klasseId: params.klasseId,
+      secondaryRolleId: params.secondaryRolleId,
     }),
   );
 }
@@ -115,12 +115,13 @@ async function logoutAndFirstLoginWithAnotherUser(
 ].forEach(({ organisationsName, rolleName, bezeichnung }: AdminFixture) => {
   test.describe(`Testfälle für die Mehrfachbearbeitung von Benutzern als ${bezeichnung}: Umgebung: ${process.env.ENV}: URL: ${process.env.FRONTEND_URL}:`, () => {
     const hasMultipleSchulen: boolean = bezeichnung !== 'Schuladmin (1 Schule)';
+    const isLandesadmin: boolean = rolleName === landesadminRolle;
     let personManagementViewPage: PersonManagementViewPage;
     let schule1Params: SchuleCreationParams;
-    let schule2Params: SchuleCreationParams;
     let schuleId: string;
     let schuleId2: string;
     let admin: UserInfo;
+    let schulnutzer: UserInfo;
 
     test.beforeEach(async ({ page }: PlaywrightTestArgs) => {
       personManagementViewPage = await loginAndNavigateToAdministration(page);
@@ -135,29 +136,27 @@ async function logoutAndFirstLoginWithAnotherUser(
       };
       schuleId = await createSchule(page, schule1Name, schule1Kennung);
 
-      const adminOrganisation: string = organisationsName || schule1Name;
-      admin = await createPersonWithPersonenkontext(page, adminOrganisation, rolleName);
+      const adminRolleId: string = await getRolleId(page, rolleName);
+      const adminOrganisationId: string = organisationsName
+        ? await getOrganisationId(page, organisationsName)
+        : schuleId;
+      admin = await createPerson(page, { organisationId: adminOrganisationId, rolleId: adminRolleId });
+      schulnutzer = isLandesadmin
+        ? await createPerson(page, {
+            organisationId: schuleId,
+            rolleId: await getRolleId(page, schuladminOeffentlichRolle),
+          })
+        : admin;
 
       // für Admins mit mehreren Schulen: zweite Schule anlegen
       if (hasMultipleSchulen) {
         const schule2Name: string = generateSchulname();
         const schule2Kennung: string = generateDienststellenNr();
-        schule2Params = {
-          name: schule2Name,
-          dienststellenNr: schule2Kennung,
-          schulform: Schulform.Oeffentlich,
-          emailAddress: generateEmailAddress(),
-        };
         schuleId2 = await createSchule(page, schule2Name, schule2Kennung);
 
-        const rolleId: string = await getRolleId(page, rolleName);
-        await addOrganisationenToPerson(
-          page,
-          admin.personId,
-          [schuleId, schuleId2],
-          rolleId,
-          OperationContext.PersonBearbeiten,
-        );
+        if (!isLandesadmin) {
+          await addOrganisationenToPerson(page, admin.personId, [schuleId, schuleId2], adminRolleId);
+        }
       }
     });
 
@@ -169,10 +168,8 @@ async function logoutAndFirstLoginWithAnotherUser(
 
         await test.step(`Testdaten erstellen`, async () => {
           testData = await createKlassenAndSchuelerForSchulen(page, [
-            { params: schule1Params, schuleId, klassenCount: 26, schuelerCount: 3 },
-            ...(hasMultipleSchulen
-              ? [{ params: schule2Params, schuleId: schuleId2, klassenCount: 2, schuelerCount: 2 }]
-              : []),
+            { schuleId, klassenCount: 26, schuelerCount: 3 },
+            ...(hasMultipleSchulen ? [{ schuleId: schuleId2, klassenCount: 2, schuelerCount: 2 }] : []),
           ]);
         });
 
@@ -238,10 +235,8 @@ async function logoutAndFirstLoginWithAnotherUser(
 
           await test.step(`Testdaten erstellen`, async () => {
             testData = await createKlassenAndSchuelerForSchulen(page, [
-              { params: schule1Params, schuleId, klassenCount: 1, schuelerCount: 4 },
-              ...(hasMultipleSchulen
-                ? [{ params: schule2Params, schuleId: schuleId2, klassenCount: 1, schuelerCount: 1 }]
-                : []),
+              { schuleId, klassenCount: 1, schuelerCount: 4 },
+              ...(hasMultipleSchulen ? [{ schuleId: schuleId2, klassenCount: 1, schuelerCount: 1 }] : []),
             ]);
           });
 
@@ -277,7 +272,7 @@ async function logoutAndFirstLoginWithAnotherUser(
             await personManagementViewPage.checkPasswortdateiHinweis();
             await personManagementViewPage.closeDialog('password-reset-download-confirmation-button');
             const download: Download = await personManagementViewPage.downloadPasswordFile();
-            const users: UserInfo[] = [...testData[0].schuelerSchule, admin];
+            const users: UserInfo[] = [...testData[0].schuelerSchule, schulnutzer];
             await personManagementViewPage.checkPasswortdatei(
               download,
               schule1Params.dienststellenNr,
@@ -300,10 +295,9 @@ test.describe('Rolle entziehen als Schuladmin', () => {
   test.beforeEach(async ({ page }: PlaywrightTestArgs) => {
     personManagementViewPage = await loginAndNavigateToAdministration(page);
 
-    const schuleName: string = generateSchulname();
-    schuleId = await createSchule(page, schuleName);
-
-    admin = await createPersonWithPersonenkontext(page, schuleName, schuladminOeffentlichRolle);
+    schuleId = await createSchule(page, generateSchulname());
+    const schuladminRolleId: string = await getRolleId(page, schuladminOeffentlichRolle);
+    admin = await createPerson(page, { organisationId: schuleId, rolleId: schuladminRolleId });
   });
 
   async function switchToSchuladmin(page: PlaywrightTestArgs['page']): Promise<PersonManagementViewPage> {
@@ -339,13 +333,12 @@ test.describe('Rolle entziehen als Schuladmin', () => {
           const klasseId: string | undefined =
             rollenArt === typeSchueler ? await createKlasse(page, schuleId, generateKlassenname()) : undefined;
 
-          const users: UserInfo[] = await createUsersWithRolle(
-            page,
+          const users: UserInfo[] = await createUsersWithRolle(page, {
             schuleId,
-            targetRolleId,
-            ROLLE_ENTZIEHEN_BULK_COUNT,
+            rolleId: targetRolleId,
+            count: ROLLE_ENTZIEHEN_BULK_COUNT,
             klasseId,
-          );
+          });
 
           stepData.push({ bezeichnung, rolleName: targetRolleName, users });
         }
@@ -400,14 +393,13 @@ test.describe('Rolle entziehen als Schuladmin', () => {
         const klasseId: string | undefined =
           rollenArt === typeSchueler ? await createKlasse(page, schuleId, generateKlassenname()) : undefined;
 
-        const users: UserInfo[] = await createUsersWithRolle(
-          page,
+        const users: UserInfo[] = await createUsersWithRolle(page, {
           schuleId,
-          targetRolleId,
-          ROLLE_ENTZIEHEN_BULK_COUNT,
+          rolleId: targetRolleId,
+          count: ROLLE_ENTZIEHEN_BULK_COUNT,
           klasseId,
           secondaryRolleId,
-        );
+        });
 
         stepData.push({ bezeichnung, rolleName: targetRolleName, users });
       }
@@ -471,7 +463,12 @@ test.describe('Rolle entziehen als Schuladmin', () => {
         );
 
         const klasseId: string = await createKlasse(page, schuleId, generateKlassenname());
-        users = await createUsersWithRolle(page, schuleId, zugewieseneRolleId, ROLLE_ENTZIEHEN_BULK_COUNT, klasseId);
+        users = await createUsersWithRolle(page, {
+          schuleId,
+          rolleId: zugewieseneRolleId,
+          count: ROLLE_ENTZIEHEN_BULK_COUNT,
+          klasseId,
+        });
 
         personManagementViewPage = await switchToSchuladmin(page);
       });
@@ -531,24 +528,22 @@ test.describe('Rolle entziehen als Schuladmin', () => {
           if (unterschiedlicheKlassen) {
             const secondaryKlasseId: string = await createKlasse(page, schuleId, generateKlassenname());
             users = await createMany(ROLLE_ENTZIEHEN_BULK_COUNT, () =>
-              createUserWithLernRollenInDifferentKlassen(
-                page,
+              createUserWithLernRollenInKlassen(page, {
                 schuleId,
-                targetRolleId,
-                secondaryRolleId,
-                primaryKlasseId,
-                secondaryKlasseId,
-              ),
+                lernRolleKlassen: [
+                  { klasseId: primaryKlasseId, rolleId: targetRolleId },
+                  { klasseId: secondaryKlasseId, rolleId: secondaryRolleId },
+                ],
+              }),
             );
           } else {
-            users = await createUsersWithRolle(
-              page,
+            users = await createUsersWithRolle(page, {
               schuleId,
-              targetRolleId,
-              ROLLE_ENTZIEHEN_BULK_COUNT,
-              primaryKlasseId,
+              rolleId: targetRolleId,
+              count: ROLLE_ENTZIEHEN_BULK_COUNT,
+              klasseId: primaryKlasseId,
               secondaryRolleId,
-            );
+            });
           }
 
           personManagementViewPage = await switchToSchuladmin(page);
@@ -611,21 +606,19 @@ test.describe('Rolle entziehen als Schuladmin', () => {
         const klasseId: string | undefined =
           rollenArt === typeSchueler ? await createKlasse(page, schuleId, generateKlassenname()) : undefined;
 
-        const singleRolleUsers: UserInfo[] = await createUsersWithRolle(
-          page,
+        const singleRolleUsers: UserInfo[] = await createUsersWithRolle(page, {
           schuleId,
-          targetRolleId,
-          ROLLE_ENTZIEHEN_BULK_COUNT,
+          rolleId: targetRolleId,
+          count: ROLLE_ENTZIEHEN_BULK_COUNT,
           klasseId,
-        );
-        const multiRolleUsers: UserInfo[] = await createUsersWithRolle(
-          page,
+        });
+        const multiRolleUsers: UserInfo[] = await createUsersWithRolle(page, {
           schuleId,
-          targetRolleId,
-          ROLLE_ENTZIEHEN_BULK_COUNT,
+          rolleId: targetRolleId,
+          count: ROLLE_ENTZIEHEN_BULK_COUNT,
           klasseId,
           secondaryRolleId,
-        );
+        });
 
         const allUsers: UserInfo[] = [...singleRolleUsers, ...multiRolleUsers];
         stepData.push({ bezeichnung, rolleName: targetRolleName, singleRolleUsers, allUsers });

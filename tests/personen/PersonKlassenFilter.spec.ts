@@ -1,6 +1,6 @@
 import { PlaywrightTestArgs, test } from '@playwright/test';
 
-import { createKlasse, createSchule, getKlasseId } from '../../base/api/organisationApi';
+import { createKlasse, createSchule } from '../../base/api/organisationApi';
 import {
   createPersonWithPersonenkontext,
   createRolleAndPersonWithPersonenkontext,
@@ -68,18 +68,19 @@ import { HeaderPage } from '../../pages/components/Header.page';
       test.beforeEach(async ({ page }: PlaywrightTestArgs) => {
         // Klassen für die Schule anlegen
         const KLASSEN_COUNT: number = 40;
+        const klassenIds: string[] = [];
         klassenNamen = [];
         for (let i: number = 0; i < KLASSEN_COUNT; i++) {
           const klassenname: string = generateKlassenname();
-          await createKlasse(page, schuleId, klassenname);
+          klassenIds.push(await createKlasse(page, schuleId, klassenname));
           klassenNamen.push(klassenname);
         }
 
         // Schüler anlegen
         schueler = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: schuleParams.name,
+          organisationId: schuleId,
           rollenArt: typeSchueler,
-          klasseId: await getKlasseId(page, klassenNamen[0]),
+          klasseId: klassenIds[0],
         });
 
         const landingPage: LandingViewPage = await new HeaderPage(page).logout();
