@@ -48,8 +48,6 @@ export * from './ManageableServiceProviderListEntryResponse';
 export * from './ManageableServiceProviderResponse';
 export * from './ManageableServiceProviderSimpleListEntryResponse';
 export * from './MeldungResponse';
-export * from './OrganisationByIdBodyParams';
-export * from './OrganisationByNameBodyParams';
 export * from './OrganisationControllerFindOrganizations200Response';
 export * from './OrganisationControllerFindOrganizations200ResponseAllOf';
 export * from './OrganisationRefResponse';
