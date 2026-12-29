@@ -10,7 +10,14 @@ import { PersonDetailsViewPage } from './details/PersonDetailsView.page';
 import { RolleEntziehenPage } from './mehrfachbearbeitung/RolleEntziehen.page';
 import { RolleZuordnenPage } from './mehrfachbearbeitung/RolleZuordnen.page';
 
-type MehrfachbearbeitungOption = 'Rolle zuordnen' | 'Schüler versetzen' | 'Passwort zurücksetzen' | 'Rolle entziehen';
+type MehrfachbearbeitungOption =
+  | 'Rolle zuordnen'
+  | 'Schüler versetzen'
+  | 'Passwort zurücksetzen'
+  | 'Rolle entziehen'
+  | 'Benutzer sperren'
+  | 'Benutzer entsperren';
+type BulkLockOption = 'Benutzer sperren' | 'Benutzer entsperren';
 export class PersonManagementViewPage extends AbstractAdminPage {
   private readonly personTable: DataTable;
   private readonly searchFilter: SearchFilter;
@@ -163,6 +170,42 @@ export class PersonManagementViewPage extends AbstractAdminPage {
 
   public async resetPassword(): Promise<void> {
     await this.page.getByTestId('password-reset-submit-button').click();
+  }
+
+  public async checkBulkLockSchoolError(option: BulkLockOption): Promise<void> {
+    const dialog: Locator = this.page.getByTestId('invalid-selection-alert-dialog-layout-card');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId('layout-card-headline')).toHaveText(option);
+    await expect(dialog.getByTestId('invalid-selection-alert-dialog-text')).toHaveText(
+      'Bitte wählen Sie im Filter genau eine Schule aus, um die Aktion durchzuführen.',
+    );
+  }
+
+  public async submitBulkLock(option: BulkLockOption): Promise<void> {
+    const dialog: Locator = this.page.getByTestId('person-bulk-lock-layout-card');
+    await expect(dialog.getByTestId('layout-card-headline')).toHaveText(option);
+    const confirmation: Locator = dialog.getByTestId('person-bulk-lock-confirmation-text');
+    const submit: Locator = dialog.getByTestId('person-bulk-lock-submit-button');
+
+    if (option === 'Benutzer sperren') {
+      await expect(confirmation).toHaveText(
+        'Möchten Sie die ausgewählten Benutzer wirklich sperren? Eine Anmeldung am Schulportal SH ist dann für diese Benutzer nicht mehr möglich.',
+      );
+    } else {
+      await expect(confirmation).toHaveText('Möchten Sie die ausgewählten Benutzer wirklich entsperren?');
+      await submit.click();
+      await expect(confirmation).toHaveText(
+        'Ich bestätige, dass ich mit der sperrenden Stelle geklärt habe, dass die Sperren aufgehoben werden dürfen.',
+      );
+    }
+
+    await submit.click();
+    await expect(dialog.getByTestId('person-bulk-lock-success-text')).toHaveText(
+      option === 'Benutzer sperren'
+        ? 'Die Benutzer wurden erfolgreich gesperrt.'
+        : 'Die Benutzer wurden erfolgreich entsperrt.',
+    );
+    await dialog.getByTestId('person-bulk-lock-close-button').click();
   }
 
   public async downloadPasswordFile(): Promise<Download> {
