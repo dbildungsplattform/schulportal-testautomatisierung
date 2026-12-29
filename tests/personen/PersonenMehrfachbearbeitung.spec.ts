@@ -4,6 +4,7 @@ import { createKlasse, createSchule, getOrganisationId } from '../../base/api/or
 import {
   addOrganisationenToPerson,
   createPerson,
+  createRolleAndPersonWithPersonenkontext,
   createUserWithLernRollenInKlassen,
   UserInfo,
 } from '../../base/api/personApi';
@@ -11,11 +12,14 @@ import { createRolle, getRolleId } from '../../base/api/rolleApi';
 import { getServiceProviderId } from '../../base/api/serviceProviderApi';
 import { test } from '../../base/fixtures';
 import { landSH } from '../../base/organisation';
-import { landesadminRolle, schuladminOeffentlichRolle } from '../../base/rollen';
+import { landesadminRolle, lehrkraftOeffentlichRolle, schuladminOeffentlichRolle } from '../../base/rollen';
 import { typeLehrer, typeSchueler } from '../../base/rollentypen';
-import { itslearning } from '../../base/sp';
+import { itslearning, schulportaladmin } from '../../base/sp';
 import { DEV, STAGE } from '../../base/tags';
-import { loginAndNavigateToAdministration } from '../../base/testHelperUtils';
+import {
+  loginAndNavigateToAdministration,
+  switchToNewUserAndNavigateToAdministration,
+} from '../../base/testHelperUtils';
 import { createMany } from '../../base/utils/concurrency';
 import {
   generateDienststellenNr,
@@ -29,6 +33,7 @@ import { LoginViewPage } from '../../pages/LoginView.page';
 import { StartViewPage } from '../../pages/StartView.page';
 import { SchuleCreationParams, Schulform } from '../../pages/admin/organisationen/schulen/SchuleCreationView.page';
 import { PersonManagementViewPage } from '../../pages/admin/personen/PersonManagementView.page';
+import { PersonDetailsViewPage } from '../../pages/admin/personen/details/PersonDetailsView.page';
 import { RolleEntziehenPage } from '../../pages/admin/personen/mehrfachbearbeitung/RolleEntziehen.page';
 import { HeaderPage } from '../../pages/components/Header.page';
 import {
@@ -42,6 +47,64 @@ const ROLLE_ENTZIEHEN_TYPES: { rollenArt: RollenArt; bezeichnung: string }[] = [
 ];
 
 const ROLLE_ENTZIEHEN_BULK_COUNT: number = 2;
+
+test(
+  'Benutzer per Mehrfachbearbeitung Sperren/Entsperren als Schuladmin',
+  { tag: [DEV, STAGE] },
+  async ({ page, testSchule, asLandesadmin }) => {
+    const users: UserInfo[] = await test.step('Create test users and Schuladmin', async () => {
+      const rolleId: string = await getRolleId(page, lehrkraftOeffentlichRolle);
+      return createMany(2, () => createPerson(page, { organisationId: testSchule.id, rolleId }));
+    });
+    const admin: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
+      organisationId: testSchule.id,
+      rollenArt: RollenArt.Leit,
+      serviceProviderNames: [schulportaladmin],
+      systemrechte: new Set(['BULK_VERWALTEN', 'PERSONEN_VERWALTEN']),
+    });
+    let management: PersonManagementViewPage = asLandesadmin.personManagementViewPage;
+
+    await test.step('Prüfe Schulenauswahl-Warnung als Landesadmin', async () => {
+      await management.searchByText(users[0].username);
+      await management.assertThatPersonExists(users[0].username);
+      await management.selectPerson(users[0].username);
+      for (const option of ['Benutzer sperren', 'Benutzer entsperren'] as const) {
+        await management.selectMehrfachauswahl(option);
+        await management.checkBulkLockSchoolError(option);
+        await management.closeDialog('invalid-selection-alert-dialog-cancel-button');
+      }
+    });
+
+    management = await test.step('Log in als Schuladmin', async () =>
+      switchToNewUserAndNavigateToAdministration(page, admin));
+
+    for (const [option, locked] of [
+      ['Benutzer sperren', true],
+      ['Benutzer entsperren', false],
+    ] as const) {
+      await test.step(`Führe ${option} aus`, async () => {
+        await management.resetFilter();
+        await management.filterByRolle(lehrkraftOeffentlichRolle);
+        await management.waitForDataLoad();
+        for (const user of users) {
+          await management.assertThatPersonExists(user.username);
+          await management.selectPerson(user.username);
+          await management.checkPersonSelected(user.username);
+        }
+        await management.selectMehrfachauswahl(option);
+        await management.submitBulkLock(option);
+      });
+
+      await test.step(`Überprüfe, dass Benutzer ${locked ? 'gesperrt' : 'aktiv'} sind`, async () => {
+        for (const user of users) {
+          const details: PersonDetailsViewPage = await management.searchAndOpenGesamtuebersicht(user.username);
+          await details.checkPersonLock({ locked });
+          management = await management.menu.navigateToPersonManagement();
+        }
+      });
+    }
+  },
+);
 
 const LERN_ROLLE_ENTZIEHEN_KLASSEN_VARIANTEN: { bezeichnung: string; unterschiedlicheKlassen: boolean }[] = [
   { bezeichnung: 'an derselben Klasse', unterschiedlicheKlassen: false },
