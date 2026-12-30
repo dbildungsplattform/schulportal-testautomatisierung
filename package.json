@@ -12,8 +12,9 @@
   "license": "EUPL-1.2",
   "scripts": {
     "generate-api": "openapi-generator-cli generate --generator-key backend --openapi-normalizer REFACTOR_ALLOF_WITH_PROPERTIES_ONLY=true",
-    "lint": "eslint . --fix",
-    "lint:ci": "eslint .",
+    "lint": "eslint . --fix && npm run lint:suites",
+    "lint:ci": "eslint . && npm run lint:suites && node --test suite-validation/reporter.test.js",
+    "lint:suites": "playwright test --list --config=playwright.suites.config.ts",
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"**/*.ts\"",
     "check-format": "prettier --check \"**/*.ts\""

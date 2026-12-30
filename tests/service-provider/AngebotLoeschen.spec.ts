@@ -119,7 +119,7 @@ const test = base.extend<{
     const landesangebotName: string = await createLandweitesAngebot(page);
 
     const user: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
-      organisationName: schuleName,
+      organisationId: schuleId,
       rollenArt: RollenArt.Leit,
       systemrechte: new Set([
         RollenSystemRechtEnum.RollenErweitern,

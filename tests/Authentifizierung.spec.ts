@@ -138,7 +138,7 @@ test.describe('Stage-Smoke: Rollenbasierte Zugänge', () => {
         const schuleId: string = await getOrganisationId(page, testschuleName);
         const klasseId: string = await createKlasse(page, schuleId, generateKlassenname());
         const user: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
-          organisationName: testschuleName,
+          organisationId: schuleId,
           rollenArt: RollenArt.Lern,
           serviceProviderNames: [itslearning],
           klasseId,

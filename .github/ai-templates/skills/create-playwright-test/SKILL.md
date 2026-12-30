@@ -1,6 +1,6 @@
 ---
 name: create-playwright-test
-description: "Creates a new Playwright test (.spec.ts) for the Schulportal, following project conventions, page objects, API-based test-data creation, and known backend constraints. Use when asked to create a new test. Do not use for fixing an existing failing test (use run-and-fix-test) or only creating/extending a page object (use create-page-object)."
+description: "Creates a new Playwright test (.spec.ts) for the Schulportal, following project conventions, page objects, and API-based test-data helpers. Use when asked to create a new test. Do not use for fixing an existing failing test (use run-and-fix-test) or only creating/extending a page object (use create-page-object)."
 argument-hint: "Beschreibung des Testfalls oder Pfad zur CSV mit Testschritten"
 ---
 
@@ -11,7 +11,7 @@ Creates a new Playwright test for the Schulportal following project conventions.
 ## Do Not Use When / See Also
 - An existing test should be fixed → use [`run-and-fix-test`](../run-and-fix-test/SKILL.md) instead
 - Only a page object should be created or extended → use [`create-page-object`](../create-page-object/SKILL.md) instead
-- Further references: [testdaten.md](../../../docs/testdaten.md) (API wrappers, generators, cleanup helpers), [best-practices.md](../../../docs/best-practices.md) (coding conventions), [structure.md](../../../docs/structure.md) (project structure), [tags.md](../../../docs/tags.md) (tag conventions)
+- Further references: [testdaten.md](../../../../docs/testdaten.md) (API wrappers, generators, cleanup helpers), [best-practices.md](../../../../docs/best-practices.md) (coding conventions), [structure.md](../../../../docs/structure.md) (project structure), [tags.md](../../../../docs/tags.md) (tag conventions)
 
 ---
 
@@ -43,30 +43,27 @@ Additional checks specific to this skill:
 
 ---
 
-## API-Based Test-Data Creation — Known Backend Constraints
+## API-Based Test-Data Creation — Prefer Discoverable Helpers
 
-Full description with code examples: [docs/testdaten.md](../../../docs/testdaten.md).
+Full description with code examples: [docs/testdaten.md](../../../../docs/testdaten.md).
 
-| Behavior | CREATE (`POST`) | COMMIT (`PUT`) |
-|---|---|---|
-| Schüler without Klasse | ❌ `LERN_NOT_AT_SCHULE_AND_KLASSE` | ❌ `LERN_NOT_AT_SCHULE_AND_KLASSE` |
-| 2 Klassen, same Rolle | ✅ allowed | ❌ `DUPLICATE_KLASSENKONTEXT_FOR_SAME_ROLLE` |
-| Versioning (`count`/`lastModified`) | not needed | ✅ required |
+Use existing test-data helpers instead of encoding backend-constraint recipes in tests. For helper choice and parameter shape, reference the decision table in [docs/testdaten.md](../../../../docs/testdaten.md).
 
 ---
 
 ## Available API Functions for Test-Data Creation
 
-Full overview incl. signatures, examples, and decision guidance: [docs/testdaten.md](../../../docs/testdaten.md). Most-used entries:
+Full overview incl. signatures, examples, and decision guidance: [docs/testdaten.md](../../../../docs/testdaten.md). Most-used entries:
 
 | Function | Purpose |
 |---|---|
 | `createPersonWithPersonenkontext` | Create a Person at an existing Org + Rolle |
-| `createRolleAndPersonWithPersonenkontext` | Rolle + Person + Personenkontext in one step (incl. Klasse) |
+| `createRolleAndPersonWithPersonenkontext` | Rolle + Person + Personenkontext in one step (incl. required Klasse for LERN) |
+| `createUserWithLernRollenInKlassen` | Schüler with one or multiple Lern-Rolle/Klasse tuples in one CREATE |
 | `createSchule` / `createKlasse` | Create a Schule / Klasse |
 | `deletePerson` / `deleteRolleById` / `deleteKlasseByName` | Cleanup helpers |
 
-See [docs/testdaten.md](../../../docs/testdaten.md) for the full list, including `createPersonWithZweiKlassenKontexte`, `createTeacherAndLogin`, `prepareAndLoginUserWithPermissions`, and the API helper modules under `base/api/`.
+See [docs/testdaten.md](../../../../docs/testdaten.md) for the full list, including `createTeacherAndLogin`, `prepareAndLoginUserWithPermissions`, and the API helper modules under `base/api/`.
 
 ---
 
@@ -96,7 +93,7 @@ Derive from the test steps which pages and which methods/locators are needed. Th
   - **No** → invoke [`create-page-object`](../create-page-object/SKILL.md) in extend mode. Only then continue here.
    - **Yes** → continue to Phase 3.
 3. **Important:** Always apply reuse-first before adding: extend/parameterize existing methods instead of reimplementing the same flow.
-4. Similarly: check whether the required **API functions** for test-data setup exist in `base/api/`. If not, add them before the test (see [docs/testdaten.md](../../../docs/testdaten.md)).
+4. Similarly: check whether the required **API functions** for test-data setup exist in `base/api/`. If not, add them before the test (see [docs/testdaten.md](../../../../docs/testdaten.md)).
 
 > **Never skip this phase.** Tests must not contain locators directly — missing logic belongs in page objects first.
 
@@ -153,10 +150,10 @@ test.describe(`<Business use-case name>`, () => {
 - **Always API-based**, never via the UI
 - **Setup belongs in `beforeEach`** (or in a `test.step('Testdaten … anlegen')` at the very start of the test) — not in the middle of the test flow
 - The page must be logged in before API calls (typically `loginAndNavigateToAdministration(page)` as Landesadmin), since the wrappers authenticate via the page cookie
-- For Schüler, **always create Schule + Klasse together** (constraint `LERN_NOT_AT_SCHULE_AND_KLASSE`)
-- For multi-Klasse scenarios: use `createPersonWithZweiKlassenKontexte` instead of CREATE+COMMIT
+- For Schüler and multi-Klasse scenarios, choose the dedicated helper from [docs/testdaten.md](../../../../docs/testdaten.md) instead of hand-built tuple recipes in specs.
+- Apply ID-first setup when IDs are already known (e.g. from `createSchule`/`createKlasse`): pass IDs to helper params; use names only at explicit lookup/UI boundaries
 - Generate test data with functions from `base/utils/generateTestdata.ts`: `generateNachname()`, `generateVorname()`, `generateSchulname()`, `generateKlassenname()`, `generateRolleName()`, `generateDienststellenNr()`, `generateKopersNr()`. All generators produce values with the prefix `TAuto-PW-…` for recognizability and collision-freedom across parallel tests.
-- **Schulen are created fresh per test via API** with `createSchule(page, generateSchulname(), generateDienststellenNr())`. The static constants `testschuleName` and `ersatzTestschuleName` from [base/organisation.ts](../../../base/organisation.ts) must **not** be used for new tests; when refactoring, replace them with freshly created Schulen. Downstream API functions like `createPersonWithPersonenkontext`/`createRolleAndPersonWithPersonenkontext` are called with the dynamically generated `schuleName`.
+- **Schulen are created fresh per test via API** with `createSchule(page, generateSchulname(), generateDienststellenNr())`. The static constants `testschuleName` and `ersatzTestschuleName` from [base/organisation.ts](../../../../base/organisation.ts) must **not** be used for new tests; when refactoring, replace them with freshly created Schulen. Downstream API functions use the IDs returned by `createSchule`/`createKlasse`.
 
 #### 4.4 — Test logic
 
@@ -166,9 +163,9 @@ test.describe(`<Business use-case name>`, () => {
 
 #### 4.5 — Cleanup
 
-- The global teardown in [tests/global-teardown.ts](../../../tests/global-teardown.ts) deletes all Personen, Rollen, Klassen, and Schulen created with `TAuto-PW` after the test run.
+- The global teardown in [tests/global-teardown.ts](../../../../tests/global-teardown.ts) deletes all Personen, Rollen, Klassen, and Schulen created with `TAuto-PW` after the test run.
 - New tests therefore don't implement their own `afterEach` cleanup and don't need to collect IDs or usernames for that purpose.
-- A local `afterEach` cleanup via [base/testHelperDeleteTestdata.ts](../../../base/testHelperDeleteTestdata.ts) is only allowed when data must be deleted before the end of the test run; the exception must be briefly justified in the test.
+- A local `afterEach` cleanup via [base/testHelperDeleteTestdata.ts](../../../../base/testHelperDeleteTestdata.ts) is only allowed when data must be deleted before the end of the test run; the exception must be briefly justified in the test.
 
 ### Phase 5 — Validation
 

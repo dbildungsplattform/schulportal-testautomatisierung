@@ -69,7 +69,7 @@ test.describe('ServiceProvider auf Startseite', () => {
             rollenArt === RollenArt.Lern ? await createKlasse(page, orga.id, generateKlassenname()) : null;
 
           const userInfo: UserInfo = await createRolleAndPersonWithPersonenkontext(page, {
-            organisationName: orga.name,
+            organisationId: orga.id,
             rollenArt,
             serviceProviderNames,
             klasseId: klasseId ?? undefined,
